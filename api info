@@ -1,0 +1,54 @@
+Here is the exact API documentation and JSON data structure for the Syrian Pound (SYP) tracking endpoints to implement in the Flutter app:
+
+### 1. Main Snapshot Endpoint (REST / GET)
+URL: https://sse.sp-today.com/snapshot
+Auth: None
+Protocol: HTTP GET
+Purpose: Used for initial app launch cache and the local background periodic task.
+
+Expected JSON Structure Snippet:
+{
+  "currencies": [
+    {
+      "code": "USD",
+      "name_ar": "دولار أمريكي",
+      "flag": "🇺🇸",
+      "damascus": { "buy": 15000, "sell": 15100 },
+      "hassakah": { "buy": 15100, "sell": 15200 },
+      "change_24h": 0.45,
+      "direction": "up"  // 'up' = green, 'down' = red, 'stable'
+    },
+    {
+      "code": "TRY",
+      "name_ar": "ليرة تركية",
+      "flag": "🇹🇷",
+      "damascus": { "buy": 450, "sell": 460 },
+      "hassakah": { "buy": 452, "sell": 462 },
+      "change_24h": -0.12,
+      "direction": "down"
+    }
+  ],
+  "gold": {
+    "21k": { "syp": 900000, "usd": 60, "eur": 55 },
+    "22k": { "syp": 942000, "usd": 62.8, "eur": 57.5 },
+    "18k": { "syp": 771000, "usd": 51.4, "eur": 47.1 },
+    "24k": { "syp": 1028000, "usd": 68.5, "eur": 62.8 }
+  },
+  "last_updated": "2026-06-22T15:45:00Z"
+}
+
+### 2. Live Stream Endpoint (Server-Sent Events)
+URL: https://sse.sp-today.com/events
+Auth: None
+Headers Required: 'Accept': 'text/event-stream'
+Protocol: SSE (Stream)
+Purpose: Real-time dynamic updates while the app is active in the foreground.
+
+Expected Event Payload:
+event: price_update
+data: {"code": "USD", "damascus": {"buy": 15050, "sell": 15150}, "direction": "up", "last_updated": "..."}
+
+### 3. Fallback Scraping (Next.js RSC Payload)
+URL: https://sp-today.com/en
+Mechanism: Extract HTML -> Find 'self.__next_f.push()' -> Parse 'allCurrencies' array.
+Purpose: Use ONLY as a fallback if the primary snapshot or SSE connections fail or are blocked.

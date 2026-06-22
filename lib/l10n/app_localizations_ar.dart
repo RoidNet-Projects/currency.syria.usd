@@ -1,0 +1,74 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get appTitle => 'الليرة السورية';
+
+  @override
+  String get settings => 'الإعدادات';
+
+  @override
+  String get language => 'اللغة';
+
+  @override
+  String get rateApp => 'قيّم التطبيق';
+
+  @override
+  String get feedback => 'الملاحظات';
+
+  @override
+  String get shareApp => 'شارك التطبيق';
+
+  @override
+  String get privacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String get termsOfUse => 'شروط الاستخدام';
+
+  @override
+  String get developedBy => 'تم التطوير بواسطة RoidNet';
+
+  @override
+  String get version => 'الإصدار';
+
+  @override
+  String get backgroundAlerts => 'تنبيهات في الخلفية';
+
+  @override
+  String get backgroundAlertsDesc => 'أعلمني عند تغير الأسعار';
+
+  @override
+  String get pressBackAgainToExit => 'اضغط مرة أخرى للخروج';
+
+  @override
+  String get shareSubject => 'تطبيق الليرة السورية';
+
+  @override
+  String get shareText =>
+      'تابع أحدث أسعار صرف الليرة السورية عبر تطبيق الليرة السورية!';
+
+  @override
+  String get calculator => 'الحاسبة';
+
+  @override
+  String get oldCurrency => 'العملة القديمة';
+
+  @override
+  String get newCurrency => 'العملة الجديدة (/100)';
+
+  @override
+  String get buy => 'شراء';
+
+  @override
+  String get sell => 'مبيع';
+
+  @override
+  String get amount => 'المبلغ';
+}

@@ -1,0 +1,70 @@
+# 📱 معلومات التطبيق
+- المنصات: فلاتر (Android + iOS)
+- اللغات: عربي + إنجليزي
+- اللغة الافتراضية: إنجليزي (يتبع لغة الجهاز)
+
+# 🏷️ أسماء التطبيق
+- بالعربية: الليرة السورية
+- بالإنجليزية: Syrian pound
+
+# 📦 الباكج
+- Android / iOS: `currency.syria.usd
+
+# 📂 الملفات والمجلدات
+- Firebase: ملفات Android + iOS + hms
+- GitHub: ملفات الـ Workflow
+- التوقيع: ملف التوقيع موجود
+- الإعلانات: معلومات الإعلانات ضمن المجلد
+- الأيقونة والخط: موجودة ضمن مساحة العمل
+- Skills: مجلد خاص بالمهارات موجود
+
+
+
+
+Add the following crucial modifications to the previous Flutter app specification:
+
+1. Dynamic Bidirectional Calculator:
+- Add a calculator button next to each currency.
+- It opens a bottom sheet with two-way conversion inputs (Foreign Currency <-> SYP) that update instantly on user input based on the chosen city's buy/sell rate.
+- Must perfectly respect the "New Currency (/100)" toggle if active.
+
+2. Pure Local Notifications (No Firebase):
+- Implement an offline background notification system using 'flutter_local_notifications' combined with 'workmanager'.
+- The background task should periodically fetch the snapshot endpoint, compare it with the local Hive cache, and trigger a local notification if prices changed.
+- Add a strict settings toggle for the user to enable/disable these background alerts to fully comply with App Store & Google Play background execution policies.
+
+3. Ultra-Fast Performance Architecture:
+- Use 'RepaintBoundary' on currency cards to isolate UI repaints.
+- Instant-on capability: Always render cached Hive data instantly on startup; never block the UI with loading screens while SSE connects.
+- Use background isolates via compute() for parsing JSON to keep the Main Thread running at a locked 60/120 FPS.
+
+4. Optimized Ad Integration:
+- Integrate AdMob using 'google_mobile_ads'.
+- All ads must be preloaded in the background before presentation to eliminate any stutter or lag in the highly fluid UI.
+
+ايضا خيار منفصل تحويل بين العملة الجديدة والقديمة يعني الشخص يكتب القيمة والتطبيق يقسم على 100 
+
+السرعة السرعة السرعة رقم 1 اهم شي الاداء السريع 
+
+تصميم ابداعي 
+
+بالنسبة لصور الاعلان انا احضرها لك حاليا استخدم اي صورة بلس هولدر 
+
+
+
+تصميم Bold احترافي ابداعي خارج عن المالوف مع بساطة على المستخدم تطبق يحبه المستخدم  
+
+
+
+يوجد  مجلد skils أستخدمه 
+
+@contextScopeItemMention تفاصيل الاعلانات لا  تنسى اتباع افضل الممارسات 
+
+
+
+هااااام جدا جدا جدا 
+
+اذا كان هناك جزء صغير جدا غير واضح لك حتى لو كان 10% اسالني ساجيبك فوراَ
+
+
+

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "166109895310",
+    "project_id": "currency-syria-usd",
+    "storage_bucket": "currency-syria-usd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:166109895310:android:30ae6516ce6f88c29e07df",
+        "android_client_info": {
+          "package_name": "com.roidnet.currency.syria.usd"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBYit4Y5URINcTNFhfUH4Kdr5UJU3prJtc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
