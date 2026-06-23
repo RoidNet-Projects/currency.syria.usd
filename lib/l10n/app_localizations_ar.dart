@@ -71,4 +71,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get amount => 'المبلغ';
+
+  @override
+  String get damascus => 'دمشق';
+
+  @override
+  String get alhasakah => 'الحسكة';
+
+  @override
+  String get gold => 'الذهب';
+
+  @override
+  String get premium => 'النسخة المتميزة';
+
+  @override
+  String get removeAds => 'إزالة الإعلانات';
+
+  @override
+  String get premiumDesc => 'استمتع بتجربة خالية من الإعلانات والمزيد';
+
+  @override
+  String get upgrade => 'الترقية الآن';
+
+  @override
+  String get restorePurchases => 'استعادة المشتريات';
+
+  @override
+  String get system => 'النظام';
+
+  @override
+  String get notifications => 'الإشعارات';
+
+  @override
+  String get general => 'عام';
+
+  @override
+  String get about => 'حول';
 }

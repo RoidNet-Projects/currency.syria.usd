@@ -1,47 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../l10n/app_localizations.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:in_app_review/in_app_review.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../../../../core/config/app_config.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:go_router/go_router.dart';
+import 'dart:io';
+
+import '../../../../l10n/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/config/app_config.dart';
+import '../../../../core/config/app_routes.dart';
+import '../../../../core/providers/locale_provider.dart';
 
-class SettingsPage extends ConsumerStatefulWidget {
+class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
-
-  @override
-  ConsumerState<SettingsPage> createState() => _SettingsPageState();
-}
-
-class _SettingsPageState extends ConsumerState<SettingsPage> {
-  String _version = '';
-  bool _backgroundAlerts = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadInfo();
-  }
-
-  Future<void> _loadInfo() async {
-    final info = await PackageInfo.fromPlatform();
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _version = 'Version ${info.version} (Build ${info.buildNumber})';
-      _backgroundAlerts = prefs.getBool('background_alerts_enabled') ?? false;
-    });
-  }
-
-  Future<void> _toggleBackgroundAlerts(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('background_alerts_enabled', value);
-    setState(() {
-      _backgroundAlerts = value;
-    });
-  }
 
   Future<void> _launchUrl(String url) async {
     final uri = Uri.parse(url);
@@ -50,125 +22,291 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
   }
 
-  Future<void> _rateApp() async {
-    final InAppReview inAppReview = InAppReview.instance;
-    if (await inAppReview.isAvailable()) {
-      inAppReview.requestReview();
-    } else {
-      inAppReview.openStoreListing(appStoreId: 'YOUR_APP_STORE_ID');
-    }
+  Future<void> _shareApp(BuildContext context, AppLocalizations l10n) async {
+    final box = context.findRenderObject() as RenderBox?;
+    final String storeLink = Platform.isIOS
+        ? 'https://apps.apple.com/us/app/syrian-pound/id123456789' // Placeholder
+        : 'https://play.google.com/store/apps/details?id=${AppConfig.packageName}';
+    final String text = '${l10n.shareText}\\n$storeLink';
+
+    await SharePlus.instance.share(
+      ShareParams(
+        text: text,
+        subject: l10n.shareSubject,
+        sharePositionOrigin: box != null ? box.localToGlobal(Offset.zero) & box.size : null,
+      ),
+    );
   }
 
-  void _shareApp(BuildContext context) {
-    final box = context.findRenderObject() as RenderBox?;
-    final loc = AppLocalizations.of(context)!;
-    SharePlus.instance.share(
-      ShareParams(
-        text: loc.shareText,
-        subject: loc.shareSubject,
-        sharePositionOrigin: box!.paintBounds,
+  void _showLanguagePicker(BuildContext context, WidgetRef ref, AppLocalizations l10n) {
+    final notifier = ref.read(localeProvider.notifier);
+    final currentLocale = ref.read(localeProvider);
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceHighlight,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(l10n.language, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 12),
+            _LanguageOption(
+              label: l10n.system,
+              isSelected: currentLocale == null,
+              onTap: () {
+                notifier.setLocale(null);
+                Navigator.pop(context);
+              },
+            ),
+            _LanguageOption(
+              label: 'English',
+              isSelected: currentLocale?.languageCode == 'en',
+              onTap: () {
+                notifier.setLocale(const Locale('en'));
+                Navigator.pop(context);
+              },
+            ),
+            _LanguageOption(
+              label: 'العربية',
+              isSelected: currentLocale?.languageCode == 'ar',
+              onTap: () {
+                notifier.setLocale(const Locale('ar'));
+                Navigator.pop(context);
+              },
+            ),
+            const SizedBox(height: 16),
+          ],
+        ),
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final currentLocale = ref.watch(localeProvider);
+
+    String languageDisplay;
+    if (currentLocale == null) {
+      languageDisplay = l10n.system;
+    } else if (currentLocale.languageCode == 'ar') {
+      languageDisplay = 'العربية';
+    } else {
+      languageDisplay = 'English';
+    }
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(loc.settings),
+        title: Text(l10n.settings),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0),
         children: [
-          SwitchListTile(
-            title: Text(loc.backgroundAlerts),
-            subtitle: Text(loc.backgroundAlertsDesc),
-            value: _backgroundAlerts,
-            onChanged: _toggleBackgroundAlerts,
-            activeThumbColor: AppColors.primary,
+          _PremiumCard(l10n: l10n),
+          
+          const SizedBox(height: 24),
+          _SectionHeader(title: l10n.general),
+          _SettingsTile(
+            icon: Icons.language_outlined,
+            title: l10n.language,
+            trailing: Text(
+              languageDisplay,
+              style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13),
+            ),
+            onTap: () => _showLanguagePicker(context, ref, l10n),
           ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.language),
-            title: Text(loc.language),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              // TODO: Implement language switch dialog
-            },
+          _SettingsTile(
+            icon: Icons.star_outline,
+            title: l10n.rateApp,
+            onTap: () {}, // Rate app logic
           ),
-          ListTile(
-            leading: const Icon(Icons.star),
-            title: Text(loc.rateApp),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _rateApp,
+          _SettingsTile(
+            icon: Icons.feedback_outlined,
+            title: l10n.feedback,
+            onTap: () {}, // Feedback logic
           ),
-          ListTile(
-            leading: const Icon(Icons.feedback),
-            title: Text(loc.feedback),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              // TODO: Implement feedback dialog to Firestore
-            },
+          _SettingsTile(
+            icon: Icons.share_outlined,
+            title: l10n.shareApp,
+            onTap: () => _shareApp(context, l10n),
           ),
-          Builder(
-            builder: (context) {
-              return ListTile(
-                leading: const Icon(Icons.share),
-                title: Text(loc.shareApp),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _shareApp(context),
-              );
-            }
-          ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.privacy_tip),
-            title: Text(loc.privacyPolicy),
-            trailing: const Icon(Icons.chevron_right),
+          
+          const SizedBox(height: 24),
+          _SectionHeader(title: l10n.about),
+          _SettingsTile(
+            icon: Icons.privacy_tip_outlined,
+            title: l10n.privacyPolicy,
             onTap: () => _launchUrl(AppConfig.privacyPolicyUrl),
           ),
-          ListTile(
-            leading: const Icon(Icons.description),
-            title: Text(loc.termsOfUse),
-            trailing: const Icon(Icons.chevron_right),
+          _SettingsTile(
+            icon: Icons.description_outlined,
+            title: l10n.termsOfUse,
             onTap: () => _launchUrl(AppConfig.termsOfUseUrl),
           ),
-          const SizedBox(height: 32),
+          
+          const SizedBox(height: 40),
           Center(
-            child: Text(
-              loc.developedBy,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Center(
-            child: InkWell(
-              onTap: () => _launchUrl(AppConfig.roidnetUrl),
-              child: Text(
-                'www.roidnet.com',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.primary,
-                  decoration: TextDecoration.underline,
+            child: Column(
+              children: [
+                Text(l10n.developedBy, style: const TextStyle(color: Colors.white54)),
+                const SizedBox(height: 8),
+                InkWell(
+                  onTap: () => _launchUrl(AppConfig.roidnetUrl),
+                  child: const Text("www.roidnet.com", style: TextStyle(color: AppColors.primary, decoration: TextDecoration.underline)),
                 ),
-              ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          Center(
-            child: Text(
-              _version,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 20),
+          const _VersionInfoWidget(),
+          const SizedBox(height: 20),
         ],
       ),
+    );
+  }
+}
+
+class _LanguageOption extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _LanguageOption({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      title: Text(
+        label,
+        style: TextStyle(
+          color: isSelected ? AppColors.primary : Colors.white,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        ),
+      ),
+      trailing: isSelected
+          ? const Icon(Icons.check_circle, color: AppColors.primary, size: 22)
+          : null,
+      onTap: onTap,
+    );
+  }
+}
+
+class _PremiumCard extends StatelessWidget {
+  final AppLocalizations l10n;
+  const _PremiumCard({required this.l10n});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [AppColors.primary, Color(0xFF6366F1)]),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 10))],
+      ),
+      child: Column(
+        children: [
+          const Icon(Icons.star, color: Colors.white, size: 40),
+          const SizedBox(height: 12),
+          Text(l10n.premium, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text(l10n.premiumDesc, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: () {
+              context.push(AppRoutes.premium);
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.primary),
+            child: Text(l10n.upgrade),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  const _SectionHeader({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12, left: 16),
+      child: Text(title.toUpperCase(), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, letterSpacing: 1.2, fontSize: 12)),
+    );
+  }
+}
+
+class _SettingsTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  const _SettingsTile({required this.icon, required this.title, this.trailing, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+        leading: Icon(icon, color: Colors.white70),
+        title: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500)),
+        trailing: trailing ?? const Icon(Icons.chevron_right, color: Colors.white24, size: 20),
+        onTap: onTap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+    );
+  }
+}
+
+class _VersionInfoWidget extends StatelessWidget {
+  const _VersionInfoWidget();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return FutureBuilder<PackageInfo>(
+      future: PackageInfo.fromPlatform(),
+      builder: (context, snapshot) {
+        final appVersion = snapshot.data?.version ?? "1.0.0";
+        final build = snapshot.data?.buildNumber ?? "1";
+        return Center(
+          child: Text(
+            '${l10n.version} $appVersion ($build)',
+            style: const TextStyle(color: Colors.white24, fontSize: 12),
+          ),
+        );
+      },
     );
   }
 }

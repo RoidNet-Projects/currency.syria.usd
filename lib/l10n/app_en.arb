@@ -20,5 +20,17 @@
   "newCurrency": "New Currency (/100)",
   "buy": "Buy",
   "sell": "Sell",
-  "amount": "Amount"
+  "amount": "Amount",
+  "damascus": "Damascus",
+  "alhasakah": "Al-Hasakah",
+  "gold": "Gold",
+  "premium": "Premium",
+  "removeAds": "Remove Ads",
+  "premiumDesc": "Enjoy an ad-free experience",
+  "upgrade": "Upgrade Now",
+  "restorePurchases": "Restore Purchases",
+  "system": "System",
+  "notifications": "Notifications",
+  "general": "General",
+  "about": "About"
 }

@@ -24,9 +24,9 @@ class ApiRepository {
     }
   }
 
-  // Top-level function for compute
   static Snapshot _parseSnapshot(String jsonString) {
     final Map<String, dynamic> jsonMap = jsonDecode(jsonString);
-    return Snapshot.fromJson(jsonMap);
+    final data = jsonMap['data'] as Map<String, dynamic>? ?? jsonMap;
+    return Snapshot.fromJson(data);
   }
 }

@@ -1,4 +1,5 @@
 import 'package:hive/hive.dart';
+import 'currency_utils.dart';
 
 @HiveType(typeId: 0)
 class CurrencyRate {
@@ -6,28 +7,33 @@ class CurrencyRate {
   final double buy;
   @HiveField(1)
   final double sell;
+  @HiveField(2)
+  final double change;
 
-  CurrencyRate({required this.buy, required this.sell});
+  CurrencyRate({required this.buy, required this.sell, this.change = 0.0});
 
   CurrencyRate copyWith({
     double? buy,
     double? sell,
+    double? change,
   }) {
     return CurrencyRate(
       buy: buy ?? this.buy,
       sell: sell ?? this.sell,
+      change: change ?? this.change,
     );
   }
 
   factory CurrencyRate.fromJson(Map<String, dynamic> json) {
     return CurrencyRate(
-      buy: (json['buy'] as num).toDouble(),
-      sell: (json['sell'] as num).toDouble(),
+      buy: (json['buy'] as num?)?.toDouble() ?? 0.0,
+      sell: (json['sell'] as num?)?.toDouble() ?? 0.0,
+      change: (json['change'] as num?)?.toDouble() ?? 0.0,
     );
   }
 
   Map<String, dynamic> toJson() {
-    return {'buy': buy, 'sell': sell};
+    return {'buy': buy, 'sell': sell, 'change': change};
   }
 }
 
@@ -81,12 +87,12 @@ class Currency {
   factory Currency.fromJson(Map<String, dynamic> json) {
     return Currency(
       code: json['code'] as String,
-      nameAr: json['name_ar'] as String,
-      flag: json['flag'] as String,
-      damascus: CurrencyRate.fromJson(json['damascus'] as Map<String, dynamic>),
-      hassakah: CurrencyRate.fromJson(json['hassakah'] as Map<String, dynamic>),
-      change24h: (json['change_24h'] as num).toDouble(),
-      direction: json['direction'] as String,
+      nameAr: json['name_ar'] as String? ?? CurrencyUtils.getNameAr(json['code'] as String),
+      flag: json['flag'] as String? ?? CurrencyUtils.getFlag(json['code'] as String),
+      damascus: CurrencyRate.fromJson(json['damascus'] as Map<String, dynamic>? ?? {}),
+      hassakah: CurrencyRate.fromJson(json['hassakah'] as Map<String, dynamic>? ?? {}),
+      change24h: (json['change_24h'] as num?)?.toDouble() ?? 0.0,
+      direction: json['direction'] as String? ?? 'stable',
     );
   }
 

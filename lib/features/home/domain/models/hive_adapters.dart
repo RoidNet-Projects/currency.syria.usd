@@ -12,6 +12,7 @@ class CurrencyRateAdapter extends TypeAdapter<CurrencyRate> {
     return CurrencyRate(
       buy: reader.readDouble(),
       sell: reader.readDouble(),
+      change: reader.readDouble(),
     );
   }
 
@@ -19,6 +20,7 @@ class CurrencyRateAdapter extends TypeAdapter<CurrencyRate> {
   void write(BinaryWriter writer, CurrencyRate obj) {
     writer.writeDouble(obj.buy);
     writer.writeDouble(obj.sell);
+    writer.writeDouble(obj.change);
   }
 }
 
@@ -58,17 +60,17 @@ class GoldPriceAdapter extends TypeAdapter<GoldPrice> {
   @override
   GoldPrice read(BinaryReader reader) {
     return GoldPrice(
-      syp: reader.readDouble(),
-      usd: reader.readDouble(),
-      eur: reader.readDouble(),
+      buy: reader.readDouble(),
+      sell: reader.readDouble(),
+      change: reader.readDouble(),
     );
   }
 
   @override
   void write(BinaryWriter writer, GoldPrice obj) {
-    writer.writeDouble(obj.syp);
-    writer.writeDouble(obj.usd);
-    writer.writeDouble(obj.eur);
+    writer.writeDouble(obj.buy);
+    writer.writeDouble(obj.sell);
+    writer.writeDouble(obj.change);
   }
 }
 

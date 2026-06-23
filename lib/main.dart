@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'core/config/app_routes.dart';
 import 'core/theme/app_theme.dart';
 import 'core/services/background_service.dart';
 import 'l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'core/providers/locale_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,8 +48,7 @@ class MyApp extends ConsumerWidget {
         Locale('en'),
         Locale('ar'),
       ],
-      // TODO: Handle language change dynamically via Riverpod state
-      locale: const Locale('en'), 
+      locale: ref.watch(localeProvider) ?? const Locale('en'), 
     );
   }
 }

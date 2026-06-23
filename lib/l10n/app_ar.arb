@@ -20,5 +20,17 @@
   "newCurrency": "العملة الجديدة (/100)",
   "buy": "شراء",
   "sell": "مبيع",
-  "amount": "المبلغ"
+  "amount": "المبلغ",
+  "damascus": "دمشق",
+  "alhasakah": "الحسكة",
+  "gold": "الذهب",
+  "premium": "النسخة المتميزة",
+  "removeAds": "إزالة الإعلانات",
+  "premiumDesc": "استمتع بتجربة خالية من الإعلانات والمزيد",
+  "upgrade": "الترقية الآن",
+  "restorePurchases": "استعادة المشتريات",
+  "system": "النظام",
+  "notifications": "الإشعارات",
+  "general": "عام",
+  "about": "حول"
 }

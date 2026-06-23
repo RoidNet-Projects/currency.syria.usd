@@ -3,24 +3,24 @@ import 'package:hive/hive.dart';
 @HiveType(typeId: 2)
 class GoldPrice {
   @HiveField(0)
-  final double syp;
+  final double buy;
   @HiveField(1)
-  final double usd;
+  final double sell;
   @HiveField(2)
-  final double eur;
+  final double change;
 
-  GoldPrice({required this.syp, required this.usd, required this.eur});
+  GoldPrice({required this.buy, required this.sell, required this.change});
 
   factory GoldPrice.fromJson(Map<String, dynamic> json) {
     return GoldPrice(
-      syp: (json['syp'] as num).toDouble(),
-      usd: (json['usd'] as num).toDouble(),
-      eur: (json['eur'] as num).toDouble(),
+      buy: (json['buy'] as num?)?.toDouble() ?? 0.0,
+      sell: (json['sell'] as num?)?.toDouble() ?? 0.0,
+      change: (json['change'] as num?)?.toDouble() ?? 0.0,
     );
   }
 
   Map<String, dynamic> toJson() {
-    return {'syp': syp, 'usd': usd, 'eur': eur};
+    return {'buy': buy, 'sell': sell, 'change': change};
   }
 }
 
@@ -44,10 +44,10 @@ class Gold {
 
   factory Gold.fromJson(Map<String, dynamic> json) {
     return Gold(
-      k21: GoldPrice.fromJson(json['21k'] as Map<String, dynamic>),
-      k22: GoldPrice.fromJson(json['22k'] as Map<String, dynamic>),
-      k18: GoldPrice.fromJson(json['18k'] as Map<String, dynamic>),
-      k24: GoldPrice.fromJson(json['24k'] as Map<String, dynamic>),
+      k21: GoldPrice.fromJson(json['21k'] as Map<String, dynamic>? ?? {}),
+      k22: GoldPrice.fromJson(json['22k'] as Map<String, dynamic>? ?? {}),
+      k18: GoldPrice.fromJson(json['18k'] as Map<String, dynamic>? ?? {}),
+      k24: GoldPrice.fromJson(json['24k'] as Map<String, dynamic>? ?? {}),
     );
   }
 

@@ -1,7 +1,5 @@
 import 'package:hive_flutter/hive_flutter.dart';
 import '../domain/models/snapshot.dart';
-import '../domain/models/currency.dart';
-import '../domain/models/gold.dart';
 import '../domain/models/hive_adapters.dart';
 
 class CacheRepository {

@@ -49,7 +49,6 @@ class HomeStateNotifier extends StateNotifier<AsyncValue<Snapshot>> {
       if (currentSnapshot != null) {
         // We received a price update event
         final String? code = eventData['code'];
-        final String? direction = eventData['direction'];
         if (code != null) {
           final updatedCurrencies = currentSnapshot.currencies.map((currency) {
             if (currency.code == code) {

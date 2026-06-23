@@ -71,4 +71,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get amount => 'Amount';
+
+  @override
+  String get damascus => 'Damascus';
+
+  @override
+  String get alhasakah => 'Al-Hasakah';
+
+  @override
+  String get gold => 'Gold';
+
+  @override
+  String get premium => 'Premium';
+
+  @override
+  String get removeAds => 'Remove Ads';
+
+  @override
+  String get premiumDesc => 'Enjoy an ad-free experience';
+
+  @override
+  String get upgrade => 'Upgrade Now';
+
+  @override
+  String get restorePurchases => 'Restore Purchases';
+
+  @override
+  String get system => 'System';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get general => 'General';
+
+  @override
+  String get about => 'About';
 }

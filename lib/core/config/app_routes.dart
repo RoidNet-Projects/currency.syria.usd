@@ -1,11 +1,12 @@
 import 'package:go_router/go_router.dart';
-import 'package:flutter/material.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/premium/presentation/pages/premium_page.dart';
 
 class AppRoutes {
   static const String home = '/';
   static const String settings = '/settings';
+  static const String premium = '/premium';
 
   static final GoRouter router = GoRouter(
     initialLocation: home,
@@ -17,6 +18,10 @@ class AppRoutes {
       GoRoute(
         path: settings,
         builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: premium,
+        builder: (context, state) => const PremiumPage(),
       ),
     ],
   );
