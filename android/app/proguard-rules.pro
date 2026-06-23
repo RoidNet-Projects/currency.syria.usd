@@ -1,0 +1,4 @@
+-keep class com.huawei.** { *; }
+-dontwarn com.huawei.**
+-keep class org.conscrypt.** { *; }
+-dontwarn org.conscrypt.**
