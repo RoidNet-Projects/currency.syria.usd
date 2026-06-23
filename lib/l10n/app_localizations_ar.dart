@@ -73,7 +73,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get amount => 'المبلغ';
 
   @override
-  String get damascus => 'دمشق';
+  String get damascus => 'محافظات';
 
   @override
   String get alhasakah => 'الحسكة';

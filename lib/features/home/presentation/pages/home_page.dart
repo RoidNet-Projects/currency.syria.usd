@@ -22,7 +22,7 @@ class HomePage extends ConsumerWidget {
 
     return DoubleBackToCloseWrapper(
       child: DefaultTabController(
-        length: 3,
+        length: 4,
         child: Scaffold(
           appBar: AppBar(
             title: Text(loc.appTitle),
@@ -35,6 +35,7 @@ class HomePage extends ConsumerWidget {
               ),
             ],
             bottom: TabBar(
+              isScrollable: true,
               labelColor: AppColors.primary,
               unselectedLabelColor: Colors.grey,
               indicatorColor: AppColors.primary,
@@ -42,6 +43,7 @@ class HomePage extends ConsumerWidget {
                 Tab(text: loc.damascus),
                 Tab(text: loc.alhasakah),
                 Tab(text: loc.gold),
+                Tab(text: loc.oldCurrency),
               ],
             ),
           ),
@@ -57,16 +59,20 @@ class HomePage extends ConsumerWidget {
                           currencies: snapshot.currencies,
                           isNewCurrency: isNewCurrency,
                           isDamascus: true,
+                          lastUpdated: snapshot.lastUpdated,
                         ),
                         _CurrenciesList(
                           currencies: snapshot.currencies,
                           isNewCurrency: isNewCurrency,
                           isDamascus: false,
+                          lastUpdated: snapshot.lastUpdated,
                         ),
                         _GoldList(
                           gold: snapshot.gold,
                           isNewCurrency: isNewCurrency,
+                          lastUpdated: snapshot.lastUpdated,
                         ),
+                        const _OldNewCurrencyConverter(),
                       ],
                     );
                   },
@@ -109,11 +115,13 @@ class _CurrenciesList extends StatelessWidget {
   final List<Currency> currencies;
   final bool isNewCurrency;
   final bool isDamascus;
+  final DateTime lastUpdated;
 
   const _CurrenciesList({
     required this.currencies,
     required this.isNewCurrency,
     required this.isDamascus,
+    required this.lastUpdated,
   });
 
   @override
@@ -123,9 +131,19 @@ class _CurrenciesList extends StatelessWidget {
     }
     return ListView.builder(
       padding: const EdgeInsets.all(16),
-      itemCount: currencies.length,
+      itemCount: currencies.length + 1,
       itemBuilder: (context, index) {
-        final currency = currencies[index];
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16.0),
+            child: Text(
+              'آخر تحديث: ${lastUpdated.toString().split('.')[0]}',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+            ),
+          );
+        }
+        final currency = currencies[index - 1];
         return RepaintBoundary(
           child: _CurrencyCard(
             currency: currency,
@@ -141,10 +159,12 @@ class _CurrenciesList extends StatelessWidget {
 class _GoldList extends StatelessWidget {
   final Gold gold;
   final bool isNewCurrency;
+  final DateTime lastUpdated;
 
   const _GoldList({
     required this.gold,
     required this.isNewCurrency,
+    required this.lastUpdated,
   });
 
   @override
@@ -152,6 +172,14 @@ class _GoldList extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16.0),
+          child: Text(
+            'آخر تحديث: ${lastUpdated.toString().split('.')[0]}',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+          ),
+        ),
         _GoldCard(title: 'ذهب عيار 24', price: gold.k24, isNewCurrency: isNewCurrency),
         _GoldCard(title: 'ذهب عيار 22', price: gold.k22, isNewCurrency: isNewCurrency),
         _GoldCard(title: 'ذهب عيار 21', price: gold.k21, isNewCurrency: isNewCurrency),
@@ -273,65 +301,106 @@ class _CurrencyCard extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
         onTap: () {
           _showCalculatorBottomSheet(context, currency, rate, isNewCurrency);
         },
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                currency.flag,
-                style: const TextStyle(fontSize: 32),
+              // Large Flag and Name
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white24, width: 2),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      currency.flag,
+                      style: const TextStyle(fontSize: 40),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    currency.nameAr,
+                    style: Theme.of(context).textTheme.titleSmall,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 24),
+              // Buy and Sell Prices vertically separated
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      currency.nameAr,
-                      style: Theme.of(context).textTheme.titleLarge,
+                    // Buy Row
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${AppLocalizations.of(context)!.buy}',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: Colors.white70,
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            Icon(directionIcon, color: directionColor, size: 20),
+                            const SizedBox(width: 8),
+                            Text(
+                              buy.toStringAsFixed(isNewCurrency ? 2 : 0),
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 22,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      currency.code,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8.0),
+                      child: Divider(height: 1, color: Colors.white12),
+                    ),
+                    // Sell Row
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${AppLocalizations.of(context)!.sell}',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: Colors.white70,
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            Icon(directionIcon, color: directionColor, size: 20),
+                            const SizedBox(width: 8),
+                            Text(
+                              sell.toStringAsFixed(isNewCurrency ? 2 : 0),
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 22,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Row(
-                    children: [
-                      Icon(directionIcon, color: directionColor, size: 16),
-                      const SizedBox(width: 4),
-                      Text(
-                        buy.toStringAsFixed(isNewCurrency ? 2 : 0),
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: directionColor,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${AppLocalizations.of(context)!.sell}: ${sell.toStringAsFixed(isNewCurrency ? 2 : 0)}',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 16),
-              const Icon(Icons.calculate, color: AppColors.primary),
             ],
           ),
         ),
@@ -372,12 +441,25 @@ class _CalculatorSheetState extends State<_CalculatorSheet> {
   final TextEditingController _foreignCtrl = TextEditingController();
   final TextEditingController _sypCtrl = TextEditingController();
   late double _rateVal;
+  bool _useBuyRate = true;
+  bool _isSwapped = false; // To handle UI swapping
 
   @override
   void initState() {
     super.initState();
+    _updateRate();
+  }
+
+  void _updateRate() {
     final divisor = widget.isNewCurrency ? 100.0 : 1.0;
-    _rateVal = widget.rate.buy / divisor;
+    _rateVal = _useBuyRate ? (widget.rate.buy / divisor) : (widget.rate.sell / divisor);
+    _recalculate();
+  }
+
+  void _recalculate() {
+    if (_foreignCtrl.text.isNotEmpty) {
+      _onForeignChanged(_foreignCtrl.text);
+    }
   }
 
   @override
@@ -407,10 +489,48 @@ class _CalculatorSheetState extends State<_CalculatorSheet> {
     }
   }
 
+  void _swapFields() {
+    setState(() {
+      _isSwapped = !_isSwapped;
+      final temp = _foreignCtrl.text;
+      _foreignCtrl.text = _sypCtrl.text;
+      _sypCtrl.text = temp;
+      
+      // We need to re-trigger calculation based on the new top field
+      if (_isSwapped) {
+        _onSypChanged(_sypCtrl.text);
+      } else {
+        _onForeignChanged(_foreignCtrl.text);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final sypLabel = widget.isNewCurrency ? loc.newCurrency : 'SYP';
+    
+    final foreignField = TextField(
+      controller: _foreignCtrl,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      onChanged: _isSwapped ? _onSypChanged : _onForeignChanged,
+      decoration: InputDecoration(
+        labelText: '${widget.currency.nameAr} (${widget.currency.code})',
+        prefixIcon: const Icon(Icons.money),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+    
+    final sypField = TextField(
+      controller: _sypCtrl,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      onChanged: _isSwapped ? _onForeignChanged : _onSypChanged,
+      decoration: InputDecoration(
+        labelText: sypLabel,
+        prefixIcon: const Icon(Icons.account_balance_wallet),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
 
     return Padding(
       padding: EdgeInsets.only(
@@ -425,38 +545,122 @@ class _CalculatorSheetState extends State<_CalculatorSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              loc.calculator,
-              style: Theme.of(context).textTheme.headlineMedium,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  loc.calculator,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                Row(
+                  children: [
+                    Text(_useBuyRate ? loc.buy : loc.sell),
+                    Switch(
+                      value: _useBuyRate,
+                      activeColor: AppColors.success,
+                      inactiveThumbColor: AppColors.error,
+                      inactiveTrackColor: AppColors.error.withOpacity(0.5),
+                      onChanged: (val) {
+                        setState(() {
+                          _useBuyRate = val;
+                          _updateRate();
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              ],
             ),
             const SizedBox(height: 24),
-            TextField(
-              controller: _foreignCtrl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              onChanged: _onForeignChanged,
-              decoration: InputDecoration(
-                labelText: '${widget.currency.nameAr} (${widget.currency.code})',
-                prefixIcon: const Icon(Icons.money),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            _isSwapped ? sypField : foreignField,
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: IconButton(
+                icon: const Icon(Icons.swap_vert, size: 32, color: AppColors.primary),
+                onPressed: _swapFields,
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Icon(Icons.swap_vert, size: 32, color: AppColors.primary),
-            ),
-            TextField(
-              controller: _sypCtrl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              onChanged: _onSypChanged,
-              decoration: InputDecoration(
-                labelText: sypLabel,
-                prefixIcon: const Icon(Icons.account_balance_wallet),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-            ),
+            _isSwapped ? foreignField : sypField,
             const SizedBox(height: 24),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _OldNewCurrencyConverter extends StatefulWidget {
+  const _OldNewCurrencyConverter();
+
+  @override
+  State<_OldNewCurrencyConverter> createState() => _OldNewCurrencyConverterState();
+}
+
+class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
+  final TextEditingController _oldCtrl = TextEditingController();
+  final TextEditingController _newCtrl = TextEditingController();
+
+  void _onOldChanged(String val) {
+    final oldAmount = double.tryParse(val);
+    if (oldAmount != null) {
+      _newCtrl.text = (oldAmount / 100).toStringAsFixed(2);
+    } else {
+      _newCtrl.clear();
+    }
+  }
+
+  void _onNewChanged(String val) {
+    final newAmount = double.tryParse(val);
+    if (newAmount != null) {
+      _oldCtrl.text = (newAmount * 100).toStringAsFixed(0);
+    } else {
+      _oldCtrl.clear();
+    }
+  }
+
+  @override
+  void dispose() {
+    _oldCtrl.dispose();
+    _newCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.all(24.0),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.autorenew, size: 64, color: AppColors.primary),
+          const SizedBox(height: 32),
+          TextField(
+            controller: _oldCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: _onOldChanged,
+            decoration: InputDecoration(
+              labelText: loc.oldCurrency,
+              prefixIcon: const Icon(Icons.money_off),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Icon(Icons.swap_vert, size: 32, color: AppColors.textSecondary),
+          ),
+          TextField(
+            controller: _newCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: _onNewChanged,
+            decoration: InputDecoration(
+              labelText: loc.newCurrency,
+              prefixIcon: const Icon(Icons.attach_money),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          const SizedBox(height: 48),
+        ],
       ),
     );
   }

@@ -73,7 +73,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get amount => 'Amount';
 
   @override
-  String get damascus => 'Damascus';
+  String get damascus => 'Governorates';
 
   @override
   String get alhasakah => 'Al-Hasakah';

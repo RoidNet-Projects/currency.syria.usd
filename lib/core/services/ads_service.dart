@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:huawei_ads/huawei_ads.dart' hide InterstitialAd, RewardedAd, BannerAd;
 
 class AdsService {
   static String get bannerAdUnitId {
@@ -34,7 +35,20 @@ class AdsService {
   RewardedAd? _rewardedAd;
 
   Future<void> init() async {
-    await MobileAds.instance.initialize();
+    try {
+      await MobileAds.instance.initialize();
+    } catch (e) {
+      debugPrint('Failed to initialize Google Mobile Ads: $e');
+    }
+    
+    try {
+      if (Platform.isAndroid) {
+        await HwAds.init();
+      }
+    } catch (e) {
+      debugPrint('Failed to initialize Huawei Ads: $e');
+    }
+
     _loadInterstitialAd();
     _loadRewardedAd();
   }

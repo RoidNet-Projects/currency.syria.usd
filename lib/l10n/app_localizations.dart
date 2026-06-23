@@ -227,7 +227,7 @@ abstract class AppLocalizations {
   /// No description provided for @damascus.
   ///
   /// In en, this message translates to:
-  /// **'Damascus'**
+  /// **'Governorates'**
   String get damascus;
 
   /// No description provided for @alhasakah.

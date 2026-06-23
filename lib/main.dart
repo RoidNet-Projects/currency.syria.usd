@@ -8,6 +8,8 @@ import 'l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/providers/locale_provider.dart';
 import 'features/home/data/cache_repository.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'core/services/ads_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,14 +17,17 @@ void main() async {
   // Initialize Hive
   await Hive.initFlutter();
   
-  // Initialize Firebase (Assuming options will be provided by google-services.json later)
-  // await Firebase.initializeApp();
+  // Initialize Firebase
+  await Firebase.initializeApp();
 
   // Initialize CacheRepository
   await CacheRepository().init();
   
   // Initialize Background Tasks
   await BackgroundService.init();
+
+  // Initialize Ads
+  await AdsService().init();
 
   runApp(
     const ProviderScope(

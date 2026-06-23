@@ -42,7 +42,9 @@ dependencies:
   hive_flutter: ^1.1.0
   workmanager: ^0.9.0+3
   flutter_local_notifications: ^22.0.1
-  google_mobile_ads: ^9.0.0
+  google_mobile_ads: ^8.0.0
+  gma_mediation_unity: ^1.7.0
+  device_info_plus: any
   in_app_purchase: ^3.3.0
   firebase_core: ^4.11.0
   firebase_analytics: ^12.4.3
@@ -61,6 +63,7 @@ dependencies:
   intl: ^0.20.2
   flutter_localizations:
     sdk: flutter
+  huawei_ads: ^13.4.84+300
 
 dev_dependencies:
   flutter_test:
