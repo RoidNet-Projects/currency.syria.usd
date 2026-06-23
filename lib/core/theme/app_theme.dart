@@ -15,6 +15,7 @@ class AppTheme {
         error: AppColors.error,
       ),
       textTheme: AppTypography.textTheme,
+      fontFamily: AppTypography.fontFamily,
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,
         elevation: 0,

@@ -7,6 +7,7 @@ import 'core/services/background_service.dart';
 import 'l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/providers/locale_provider.dart';
+import 'features/home/data/cache_repository.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +18,9 @@ void main() async {
   // Initialize Firebase (Assuming options will be provided by google-services.json later)
   // await Firebase.initializeApp();
 
+  // Initialize CacheRepository
+  await CacheRepository().init();
+  
   // Initialize Background Tasks
   await BackgroundService.init();
 

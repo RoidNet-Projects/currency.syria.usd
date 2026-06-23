@@ -27,9 +27,13 @@ class HomeStateNotifier extends StateNotifier<AsyncValue<Snapshot>> {
 
   Future<void> _init() async {
     // 1. Instant-on capability: Always render cached Hive data instantly
-    final cachedData = _cacheRepo.getCachedSnapshot();
-    if (cachedData != null) {
-      state = AsyncValue.data(cachedData);
+    try {
+      final cachedData = _cacheRepo.getCachedSnapshot();
+      if (cachedData != null) {
+        state = AsyncValue.data(cachedData);
+      }
+    } catch (e) {
+      // Ignore cache errors
     }
 
     // 2. Fetch fresh snapshot
