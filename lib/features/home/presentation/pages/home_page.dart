@@ -81,6 +81,8 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
       _tabController = TabController(length: _currentLength, vsync: this, initialIndex: 0);
       _tabController!.addListener(() {
         if (_tabController!.indexIsChanging) return;
+        // Interstitial on tab change is allowed but frequency-capped inside
+        // AdsService (2-minute cooldown) to stay AdMob-policy compliant.
         AdsService().showInterstitialAd();
       });
     }

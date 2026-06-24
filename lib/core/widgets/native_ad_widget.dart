@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:huawei_ads/huawei_ads.dart' as hw;
 import '../services/ads_service.dart';
 import '../services/iap_service.dart';
+import '../theme/app_colors.dart';
 
 class NativeAdWidget extends StatefulWidget {
   const NativeAdWidget({super.key});
@@ -14,6 +16,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
   NativeAd? _nativeAd;
   bool _isLoaded = false;
   bool _adsRemoved = false;
+  bool _isHuawei = false;
   final IapService _iapService = IapService();
 
   @override
@@ -24,21 +27,13 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
 
   void _checkAdsAndLoad() async {
     final removed = await _iapService.isAdsRemoved();
-    if (removed) {
-      if (mounted) {
-        setState(() {
-          _adsRemoved = true;
-        });
-      }
-      return;
-    }
-
-    final isHuawei = await _iapService.isHuaweiDevice();
-    if (isHuawei) {
-      // Petal Ads native ads or banner falls back here.
-      return;
-    }
-
+    final huawei = await _iapService.isHuaweiDevice();
+    if (!mounted) return;
+    setState(() {
+      _adsRemoved = removed;
+      _isHuawei = huawei;
+    });
+    if (removed || huawei) return; // Huawei path renders in build().
     _loadNativeAd();
   }
 
@@ -49,7 +44,8 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
       adUnitId: AdsService.nativeAdUnitId,
       nativeTemplateStyle: NativeTemplateStyle(
         templateType: TemplateType.small,
-        mainBackgroundColor: const Color(0xFF1E1E1E),
+        // Theme-aware background instead of a hardcoded color.
+        mainBackgroundColor: AppColors.surface,
         cornerRadius: 12.0,
       ),
       request: const AdRequest(),
@@ -98,6 +94,23 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
   @override
   Widget build(BuildContext context) {
     if (_adsRemoved) return const SizedBox.shrink();
+
+    if (_isHuawei) {
+      // On HMS devices, fall back to a Huawei banner (Petal Ads) in place of
+      // native to keep revenue flowing inside the lists.
+      return Container(
+        height: 100,
+        margin: const EdgeInsets.symmetric(vertical: 8),
+        alignment: Alignment.center,
+        child: hw.BannerView(
+          adSlotId: AdsService.hwBannerSlotId,
+          size: hw.BannerAdSize.s320x100,
+          backgroundColor: Colors.transparent,
+          refreshDuration: const Duration(seconds: 60),
+        ),
+      );
+    }
+
     if (_isLoaded && _nativeAd != null) {
       return Container(
         height: 100,

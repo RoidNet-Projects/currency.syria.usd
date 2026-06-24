@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:huawei_ads/huawei_ads.dart' as hw;
 import '../services/ads_service.dart';
+import '../services/iap_service.dart';
 
 class BannerAdWidget extends StatefulWidget {
   const BannerAdWidget({super.key});
@@ -12,12 +14,28 @@ class BannerAdWidget extends StatefulWidget {
 class _BannerAdWidgetState extends State<BannerAdWidget> {
   BannerAd? _bannerAd;
   bool _isLoaded = false;
+  bool _adsRemoved = false;
+  bool _isHuawei = false;
 
   int _retryAttempts = 0;
+
+  final IapService _iapService = IapService();
 
   @override
   void initState() {
     super.initState();
+    _checkStateAndLoad();
+  }
+
+  Future<void> _checkStateAndLoad() async {
+    final removed = await _iapService.isAdsRemoved();
+    final huawei = await _iapService.isHuaweiDevice();
+    if (!mounted) return;
+    setState(() {
+      _adsRemoved = removed;
+      _isHuawei = huawei;
+    });
+    if (removed || huawei) return; // Huawei renders via build().
     _loadBannerAd();
   }
 
@@ -70,6 +88,22 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
 
   @override
   Widget build(BuildContext context) {
+    if (_adsRemoved) return const SizedBox.shrink();
+
+    if (_isHuawei) {
+      // Huawei (Petal Ads) banner — auto-loads on platform view creation.
+      return SizedBox(
+        width: double.infinity,
+        height: 50,
+        child: hw.BannerView(
+          adSlotId: AdsService.hwBannerSlotId,
+          size: hw.BannerAdSize.s320x50,
+          backgroundColor: Colors.transparent,
+          refreshDuration: const Duration(seconds: 60),
+        ),
+      );
+    }
+
     if (_isLoaded && _bannerAd != null) {
       return SizedBox(
         width: _bannerAd!.size.width.toDouble(),

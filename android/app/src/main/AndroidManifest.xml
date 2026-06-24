@@ -33,6 +33,14 @@
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-1953373847953177~1223939564"/>
+        <!-- Unity Ads mediation adapter (GMA) — Game ID required for the
+             adapter to initialize the Unity SDK server-side via mediation. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.mediation.UnityGameId"
+            android:value="6140488"/>
+        <meta-data
+            android:name="com.unity3d.ads.UnityAds.gameId"
+            android:value="6140488"/>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

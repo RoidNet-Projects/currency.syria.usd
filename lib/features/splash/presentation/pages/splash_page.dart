@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import '../../../../core/services/background_service.dart';
 import '../../../../core/services/ads_service.dart';
 import '../../../../core/config/app_routes.dart';
@@ -50,7 +52,24 @@ class _SplashPageState extends State<SplashPage> {
         _statusText = isAr ? 'جاري تحديث أسعار العملات...' : 'Updating currency prices...';
       });
 
-      // Initialize Ads Service asynchronously so it doesn't block the startup flow
+      // iOS App Tracking Transparency (ATT) — must be requested BEFORE ad init
+      // and AFTER the app is fully active (Apple requirement).
+      if (Platform.isIOS) {
+        try {
+          // Wait for the app to be active before prompting.
+          await Future.delayed(const Duration(milliseconds: 1200));
+          await AppTrackingTransparency.requestTrackingAuthorization();
+        } catch (e) {
+          // ATT not available (e.g. iOS < 14).
+          debugPrint('ATT request failed: $e');
+        }
+      }
+
+      // Request UMP consent (GDPR / EEA) BEFORE initializing any ad SDK.
+      // No-op on HMS-only devices.
+      await AdsService().requestConsent();
+
+      // Initialize Ads Service after consent is gathered.
       AdsService().init();
 
       setState(() {

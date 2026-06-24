@@ -8,18 +8,27 @@ class IapService {
   final InAppPurchase _inAppPurchase = InAppPurchase.instance;
   late StreamSubscription<List<PurchaseDetails>> _subscription;
 
+  // Cached flags to avoid repeated disk reads / async checks on hot paths.
+  bool? _adsRemovedCache;
+  bool? _huaweiCache;
+  bool _listenerAttached = false;
+
   static const String removeAdsMonthly = 'currency.syria.usd.mo';
   static const String removeAdsYearly = 'currency.syria.usd.yr';
 
   Future<void> init() async {
     final Stream<List<PurchaseDetails>> purchaseUpdated = _inAppPurchase.purchaseStream;
-    _subscription = purchaseUpdated.listen((purchaseDetailsList) {
-      _listenToPurchaseUpdated(purchaseDetailsList);
-    }, onDone: () {
-      _subscription.cancel();
-    }, onError: (error) {
-      // handle error
-    });
+    if (!_listenerAttached) {
+      _subscription = purchaseUpdated.listen((purchaseDetailsList) {
+        _listenToPurchaseUpdated(purchaseDetailsList);
+      }, onDone: () {
+        _subscription.cancel();
+        _listenerAttached = false;
+      }, onError: (error) {
+        // handle error
+      });
+      _listenerAttached = true;
+    }
   }
 
   void _listenToPurchaseUpdated(List<PurchaseDetails> purchaseDetailsList) async {
@@ -44,23 +53,42 @@ class IapService {
   Future<void> _deliverProduct(PurchaseDetails purchaseDetails) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('ads_removed', true);
+    _adsRemovedCache = true;
   }
 
   Future<bool> isAdsRemoved() async {
-    // If on Huawei, ads are removed or handled differently, but default to false unless configured
+    if (_adsRemovedCache != null) return _adsRemovedCache!;
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool('ads_removed') ?? false;
+    _adsRemovedCache = prefs.getBool('ads_removed') ?? false;
+    return _adsRemovedCache!;
+  }
+
+  /// Clears the cached ads-removed flag (e.g. when user re-enters premium state).
+  void invalidateAdsRemovedCache() {
+    _adsRemovedCache = null;
   }
 
   Future<bool> isHuaweiDevice() async {
-    if (!Platform.isAndroid) return false;
+    if (_huaweiCache != null) return _huaweiCache!;
+    if (!Platform.isAndroid) {
+      _huaweiCache = false;
+      return false;
+    }
     try {
       final deviceInfo = DeviceInfoPlugin();
       final androidInfo = await deviceInfo.androidInfo;
       final brand = androidInfo.brand.toLowerCase();
       final manufacturer = androidInfo.manufacturer.toLowerCase();
-      return brand.contains('huawei') || manufacturer.contains('huawei');
+      final model = androidInfo.model.toLowerCase();
+      // Detect Huawei and Honor (Honor devices ship with HMS and no GMS).
+      _huaweiCache = brand.contains('huawei') ||
+          manufacturer.contains('huawei') ||
+          brand.contains('honor') ||
+          manufacturer.contains('honor') ||
+          model.contains('honor');
+      return _huaweiCache!;
     } catch (_) {
+      _huaweiCache = false;
       return false;
     }
   }
