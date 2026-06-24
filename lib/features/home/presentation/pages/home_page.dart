@@ -85,15 +85,18 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
       });
     }
 
-    // Use the full localized label without (/100) (e.g. "العملة الجديدة" or "New Currency")
-    final toggleLabel = loc.newCurrency.split(' ').take(2).join(' ');
+    // Use the shortened localized label to save space
+    final toggleLabel = Localizations.localeOf(context).languageCode == 'ar' ? 'عملة جديدة' : 'New Currency';
 
     return DoubleBackToCloseWrapper(
       child: DefaultTabController(
         length: _currentLength,
         child: Scaffold(
           appBar: AppBar(
-            title: Text(loc.appTitle),
+            title: Text(
+              loc.appTitle,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
             centerTitle: false,
             actions: [
               Row(
@@ -102,14 +105,14 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
                   Text(
                     toggleLabel,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 10,
                       fontWeight: FontWeight.bold,
                       color: AppColors.primary,
                     ),
                   ),
-                  const SizedBox(width: 2),
+                  const SizedBox(width: 1),
                   Transform.scale(
-                    scale: 0.75,
+                    scale: 0.7,
                     child: Switch(
                       value: isNewCurrency,
                       activeTrackColor: AppColors.primary.withValues(alpha: 0.5),
@@ -122,6 +125,8 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
                 ],
               ),
               IconButton(
+                constraints: const BoxConstraints(),
+                padding: const EdgeInsets.symmetric(horizontal: 5.0),
                 icon: const Icon(Icons.calculate_outlined),
                 tooltip: loc.oldCurrency,
                 onPressed: () {
@@ -129,6 +134,8 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
                 },
               ),
               IconButton(
+                constraints: const BoxConstraints(),
+                padding: const EdgeInsets.symmetric(horizontal: 5.0),
                 icon: const Icon(Icons.settings),
                 onPressed: () {
                   context.push(AppRoutes.settings);
@@ -194,6 +201,7 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
   }
 
   void _showOldCurrencyConverterBottomSheet(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -214,6 +222,27 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
               decoration: BoxDecoration(
                 color: Colors.white24,
                 borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const SizedBox(width: 48), // Spacer to balance close button
+                  Text(
+                    loc.oldCurrency,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Colors.white70),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
               ),
             ),
             const Expanded(
@@ -446,26 +475,30 @@ class _GoldCard extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(directionIcon, color: directionColor, size: 18),
-                            const SizedBox(width: 6),
-                            Text(
-                              formatPrice(buy, isNewCurrency),
-                              style: TextStyle(
-                                color: directionColor,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                              ),
-                            ),
-                          ],
+                        Text(
+                          formatPrice(buy, isNewCurrency),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
                         ),
                       ],
                     ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8.0),
-                      child: Divider(height: 1, color: Colors.white12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8.0),
+                      child: Row(
+                        children: [
+                          const Expanded(child: Divider(height: 1, color: Colors.white12)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                            child: Icon(directionIcon, color: directionColor, size: 18)
+                                .animate(onPlay: (controller) => controller.repeat(reverse: true))
+                                .scaleXY(begin: 0.85, end: 1.15, duration: 1000.ms, curve: Curves.easeInOut),
+                          ),
+                          const Expanded(child: Divider(height: 1, color: Colors.white12)),
+                        ],
+                      ),
                     ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -589,25 +622,30 @@ class _CurrencyCard extends StatelessWidget {
                               color: Colors.white70,
                             ),
                           ),
-                          Row(
-                            children: [
-                              Icon(directionIcon, color: directionColor, size: 20),
-                              const SizedBox(width: 8),
-                              Text(
-                                formatPrice(buy, isNewCurrency),
-                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 20,
-                                ),
-                              ),
-                            ],
+                          Text(
+                            formatPrice(buy, isNewCurrency),
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 20,
+                            ),
                           ),
                         ],
                       ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 6.0),
-                        child: Divider(height: 1, color: Colors.white12),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6.0),
+                        child: Row(
+                          children: [
+                            const Expanded(child: Divider(height: 1, color: Colors.white12)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                              child: Icon(directionIcon, color: directionColor, size: 18)
+                                  .animate(onPlay: (controller) => controller.repeat(reverse: true))
+                                  .scaleXY(begin: 0.85, end: 1.15, duration: 1000.ms, curve: Curves.easeInOut),
+                            ),
+                            const Expanded(child: Divider(height: 1, color: Colors.white12)),
+                          ],
+                        ),
                       ),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -618,19 +656,13 @@ class _CurrencyCard extends StatelessWidget {
                               color: Colors.white70,
                             ),
                           ),
-                          Row(
-                            children: [
-                              Icon(directionIcon, color: directionColor, size: 20),
-                              const SizedBox(width: 8),
-                              Text(
-                                formatPrice(sell, isNewCurrency),
-                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 20,
-                                ),
-                              ),
-                            ],
+                          Text(
+                            formatPrice(sell, isNewCurrency),
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 20,
+                            ),
                           ),
                         ],
                       ),

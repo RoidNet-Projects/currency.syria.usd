@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../services/ads_service.dart';
@@ -46,13 +45,13 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
   int _retryAttempts = 0;
 
   void _loadNativeAd() {
-    if (!Platform.isAndroid) {
-      // iOS doesn't have a Swift layout factory registered for 'listTile'
-      return;
-    }
     _nativeAd = NativeAd(
       adUnitId: AdsService.nativeAdUnitId,
-      factoryId: 'listTile',
+      nativeTemplateStyle: NativeTemplateStyle(
+        templateType: TemplateType.small,
+        mainBackgroundColor: const Color(0xFF1E1E1E),
+        cornerRadius: 12.0,
+      ),
       request: const AdRequest(),
       listener: NativeAdListener(
         onAdLoaded: (ad) {

@@ -51,153 +51,210 @@ class GoldBarsPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // Golden Gradients & Paints
+    // Draw base shadow for the stack
     final Paint shadowPaint = Paint()
-      ..color = Colors.black.withValues(alpha: 0.35)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+      ..color = Colors.black.withValues(alpha: 0.45)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+    canvas.drawOval(
+      Rect.fromLTRB(w * 0.05, h * 0.7, w * 0.9, h * 0.95),
+      shadowPaint,
+    );
 
-    // Deep gold shadow/bevel paint
-    final Paint darkGoldPaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [
-          Color(0xFF8A640F),
-          Color(0xFFB8860B),
-          Color(0xFF6E4E06),
-        ],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ).createShader(Rect.fromLTWH(0, 0, w, h));
+    // --- DRAW BOTTOM GOLD BAR (Tilted Right, Lying Flat) ---
+    _draw3DGoldBar(
+      canvas: canvas,
+      x: w * 0.05,
+      y: h * 0.42,
+      width: w * 0.65,
+      height: h * 0.35,
+      rotation: 0.15, // Slightly tilted
+      isTopBar: false,
+    );
 
-    // Realistic shiny gold paint
-    final Paint shinyGoldPaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [
-          Color(0xFFD4AF37), // Metallic gold
-          Color(0xFFFFDF73), // Brilliant gold highlight
-          Color(0xFFC59B27), // Medium gold
-          Color(0xFF9A7B1C), // Shadow gold
-          Color(0xFFE5C07B), // Light gold
-        ],
-        stops: [0.0, 0.25, 0.5, 0.75, 1.0],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ).createShader(Rect.fromLTWH(0, 0, w, h));
+    // --- DRAW TOP GOLD BAR (Leaning Left, Stacked On Top) ---
+    _draw3DGoldBar(
+      canvas: canvas,
+      x: w * 0.32,
+      y: h * 0.12,
+      width: w * 0.65,
+      height: h * 0.35,
+      rotation: -0.45, // Stacked and leaning
+      isTopBar: true,
+    );
+  }
 
-    // Highlights
-    final Paint highlightPaint = Paint()
+  void _draw3DGoldBar({
+    required Canvas canvas,
+    required double x,
+    required double y,
+    required double width,
+    required double height,
+    required double rotation,
+    required bool isTopBar,
+  }) {
+    canvas.save();
+    canvas.translate(x, y);
+    canvas.rotate(rotation);
+
+    // Dimensions of the bar's base
+    final double W = width;
+    final double H = height;
+
+    // Bevel depths
+    final double bevelX = W * 0.06;
+    final double bevelY = H * 0.15;
+    // Thickness/height of the 3D block
+    final double depth = H * 0.25;
+
+    // 1. Draw Cast shadow of the bar itself
+    final Paint barShadow = Paint()
+      ..color = Colors.black.withValues(alpha: 0.3)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(2, depth + 2, W, H),
+        const Radius.circular(3),
+      ),
+      barShadow,
+    );
+
+    // Define coordinates of the bottom base polygon (3D Bottom Face)
+    final Offset p0 = Offset(0, H + depth);
+    final Offset p1 = Offset(W, H + depth);
+    final Offset p2 = Offset(W - bevelX, depth);
+    final Offset p3 = Offset(bevelX, depth);
+
+    // Define coordinates of the intermediate top surface (3D Top Face)
+    final Offset t0 = Offset(bevelX, H);
+    final Offset t1 = Offset(W - bevelX, H);
+    final Offset t2 = Offset(W - bevelX * 2, bevelY);
+    final Offset t3 = Offset(bevelX * 2, bevelY);
+
+    // --- PAINTS AND GRADIENTS ---
+    // Deep metallic gold shadow for side faces
+    final Paint shadowFacePaint = Paint()
       ..shader = const LinearGradient(
-        colors: [
-          Color(0xFFFFF6D1),
-          Color(0xFFD4AF37),
-          Color(0xFFFFF0A5),
-        ],
+        colors: [Color(0xFF6E4E06), Color(0xFF9E7815), Color(0xFF4A3302)],
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-      ).createShader(Rect.fromLTWH(0, 0, w, h));
+      ).createShader(Rect.fromLTWH(0, 0, W, H));
 
-    // Engraving paint for text
+    // Mid-tone gold paint
+    final Paint midFacePaint = Paint()
+      ..shader = const LinearGradient(
+        colors: [Color(0xFFD4AF37), Color(0xFFB8860B), Color(0xFF8A640F)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ).createShader(Rect.fromLTWH(0, 0, W, H));
+
+    // High gloss reflective top face paint
+    final Paint topFacePaint = Paint()
+      ..shader = LinearGradient(
+        colors: isTopBar
+            ? [
+                const Color(0xFFFFF7D6), // Ultra bright highlight
+                const Color(0xFFE5C07B),
+                const Color(0xFFFFF0A5),
+                const Color(0xFFD4AF37),
+                const Color(0xFF9E7815),
+              ]
+            : [
+                const Color(0xFFFFF0A5), // Slightly softer highlights for bottom bar
+                const Color(0xFFD4AF37),
+                const Color(0xFFB8860B),
+                const Color(0xFF8A640F),
+              ],
+        stops: isTopBar ? const [0.0, 0.25, 0.5, 0.8, 1.0] : const [0.0, 0.35, 0.7, 1.0],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ).createShader(Rect.fromLTWH(0, 0, W, H));
+
+    // Specular highlight edge lines
+    final Paint linePaint = Paint()
+      ..color = const Color(0xFFFFF9E6).withValues(alpha: 0.5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    // Dark engraving paint
     final Paint engravePaint = Paint()
-      ..color = const Color(0xFF6E4E06)
+      ..color = const Color(0xFF523904)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8;
 
-    // --- DRAW BAR 1 (Bottom Bar, slightly tilted) ---
-    canvas.save();
-    // Position bottom bar
-    canvas.translate(w * 0.1, h * 0.35);
-    canvas.rotate(0.2); // Tilted about 11 degrees
+    // --- DRAW 3D BEVELED SIDE WALLS ---
+    // Bottom wall (T0 -> T1 -> P1 -> P0)
+    final Path bottomWall = Path()
+      ..moveTo(t0.dx, t0.dy)
+      ..lineTo(t1.dx, t1.dy)
+      ..lineTo(p1.dx, p1.dy)
+      ..lineTo(p0.dx, p0.dy)
+      ..close();
+    canvas.drawPath(bottomWall, shadowFacePaint);
 
-    final double bWidth = w * 0.65;
-    final double bHeight = h * 0.32;
+    // Left wall (P3 -> T3 -> T0 -> P0)
+    final Path leftWall = Path()
+      ..moveTo(p3.dx, p3.dy)
+      ..lineTo(t3.dx, t3.dy)
+      ..lineTo(t0.dx, t0.dy)
+      ..lineTo(p0.dx, p0.dy)
+      ..close();
+    canvas.drawPath(leftWall, midFacePaint);
 
-    // Shadow
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(5, 5, bWidth, bHeight),
-        const Radius.circular(4),
-      ),
-      shadowPaint,
-    );
+    // Right wall (P2 -> T2 -> T1 -> P1)
+    final Path rightWall = Path()
+      ..moveTo(p2.dx, p2.dy)
+      ..lineTo(t2.dx, t2.dy)
+      ..lineTo(t1.dx, t1.dy)
+      ..lineTo(p1.dx, p1.dy)
+      ..close();
+    canvas.drawPath(rightWall, shadowFacePaint);
 
-    // Bottom Base (3D Side Bevel)
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, 0, bWidth, bHeight),
-        const Radius.circular(4),
-      ),
-      darkGoldPaint,
-    );
+    // Top wall (P3 -> P2 -> T2 -> T3)
+    final Path topWall = Path()
+      ..moveTo(p3.dx, p3.dy)
+      ..lineTo(p2.dx, p2.dy)
+      ..lineTo(t2.dx, t2.dy)
+      ..lineTo(t3.dx, t3.dy)
+      ..close();
+    canvas.drawPath(topWall, topFacePaint);
 
-    // Inner Face (Top surface of the ingot)
-    final double insetX = bWidth * 0.08;
-    final double insetY = bHeight * 0.12;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(insetX, insetY, bWidth - (insetX * 2), bHeight - (insetY * 2)),
-        const Radius.circular(2),
-      ),
-      shinyGoldPaint,
-    );
+    // --- DRAW SHINY TOP FACE ---
+    final Path topFace = Path()
+      ..moveTo(t0.dx, t0.dy)
+      ..lineTo(t1.dx, t1.dy)
+      ..lineTo(t2.dx, t2.dy)
+      ..lineTo(t3.dx, t3.dy)
+      ..close();
+    canvas.drawPath(topFace, topFacePaint);
 
-    // Draw bottom bar text engravings
-    _drawEngravedText(canvas, bWidth, bHeight, caliber, engravePaint);
+    // Highlight border stroke on top face to make it pop
+    canvas.drawPath(topFace, linePaint);
 
-    canvas.restore();
-
-
-    // --- DRAW BAR 2 (Top Bar, leaning over Bar 1) ---
-    canvas.save();
-    // Position top bar leaning over Bar 1
-    canvas.translate(w * 0.36, h * 0.12);
-    canvas.rotate(-0.55); // Leaning at ~31 degrees
-
-    final double tWidth = w * 0.65;
-    final double tHeight = h * 0.32;
-
-    // Shadow of top bar onto bottom bar
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(6, 8, tWidth, tHeight),
-        const Radius.circular(4),
-      ),
-      shadowPaint,
-    );
-
-    // Top Base (3D Bevel)
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, 0, tWidth, tHeight),
-        const Radius.circular(4),
-      ),
-      darkGoldPaint,
-    );
-
-    // Top Face (Top surface of the second ingot)
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(insetX, insetY, tWidth - (insetX * 2), tHeight - (insetY * 2)),
-        const Radius.circular(2),
-      ),
-      highlightPaint,
-    );
-
-    // Draw top bar text engravings
-    _drawEngravedText(canvas, tWidth, tHeight, caliber, engravePaint);
+    // --- DRAW TEXT ENGRAVINGS ---
+    _drawEngravedText(canvas, t0, t1, t2, t3, engravePaint);
 
     canvas.restore();
   }
 
-  void _drawEngravedText(Canvas canvas, double width, double height, String caliber, Paint engravePaint) {
-    // 1. Draw Octagon emblem on top face
-    final double embX = width * 0.22;
-    final double embY = height * 0.5;
-    final double r = height * 0.25;
+  void _drawEngravedText(Canvas canvas, Offset t0, Offset t1, Offset t2, Offset t3, Paint engravePaint) {
+    // Determine bounds of top face for positioning text
+    final double left = t3.dx;
+    final double right = t1.dx;
+    final double top = t3.dy;
+    final double bottom = t0.dy;
+    final double width = right - left;
+    final double height = bottom - top;
+
+    // 1. Drawing the Octagon logo emblem
+    final double logoX = left + width * 0.22;
+    final double logoY = top + height * 0.5;
+    final double r = height * 0.26;
 
     final Path octPath = Path();
     for (int i = 0; i < 8; i++) {
       final double angle = (i * 45) * 3.14159 / 180;
-      final double px = embX + r * 0.8 * Math.cos(angle);
-      final double py = embY + r * 0.5 * Math.sin(angle); // Squished for isometric perspective
+      final double px = logoX + r * 0.7 * Math.cos(angle);
+      final double py = logoY + r * 0.45 * Math.sin(angle); // Squished vertically for perspective
       if (i == 0) {
         octPath.moveTo(px, py);
       } else {
@@ -207,16 +264,16 @@ class GoldBarsPainter extends CustomPainter {
     octPath.close();
     canvas.drawPath(octPath, engravePaint);
 
-    // Mini internal details for logo
-    canvas.drawCircle(Offset(embX, embY), r * 0.15, engravePaint);
+    // Core of logo
+    canvas.drawCircle(Offset(logoX, logoY), r * 0.12, engravePaint);
 
-    // 2. Draw "FINE GOLD" and caliber text
+    // 2. Texts
     const textStyle = TextStyle(
-      color: Color(0xFF6E4E06),
+      color: Color(0xFF523904),
       fontWeight: FontWeight.w900,
       fontSize: 5.5,
       fontFamily: 'monospace',
-      letterSpacing: 0.1,
+      letterSpacing: 0.15,
     );
 
     final TextPainter tpFineGold = TextPainter(
@@ -225,7 +282,7 @@ class GoldBarsPainter extends CustomPainter {
     )..layout();
 
     final TextPainter tpCaliber = TextPainter(
-      text: TextSpan(text: caliber, style: textStyle.copyWith(fontSize: 6.5)),
+      text: TextSpan(text: caliber, style: textStyle.copyWith(fontSize: 6.8)),
       textDirection: TextDirection.ltr,
     )..layout();
 
@@ -234,29 +291,24 @@ class GoldBarsPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
 
-    // Place text nicely centered inside the remaining right portion of the bar
-    final double textStartX = width * 0.44;
-    tpFineGold.paint(canvas, Offset(textStartX, height * 0.2));
-    tpCaliber.paint(canvas, Offset(textStartX, height * 0.42));
-    tpNetWt.paint(canvas, Offset(textStartX, height * 0.7));
+    // Place text centered in the right half of the top face
+    final double textX = left + width * 0.46;
+    tpFineGold.paint(canvas, Offset(textX, top + height * 0.16));
+    tpCaliber.paint(canvas, Offset(textX, top + height * 0.40));
+    tpNetWt.paint(canvas, Offset(textX, top + height * 0.72));
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-// Simple Math helper wrapper to avoid missing dart:math imports
 class Math {
-  static double cos(double radians) => double.parse(radians.toString()).toString() != ''
-      ? javaMathCos(radians)
-      : 0.0;
+  static double cos(double radians) => javaMathCos(radians);
   static double sin(double radians) => javaMathSin(radians);
 
   static double javaMathCos(double rad) {
-    // Simple Taylor series approximation for cosine
     double x = rad % (2 * 3.1415926535);
     if (x < 0) x = -x;
-    // Fast approximation
     double res = 1.0;
     double term = 1.0;
     for (int i = 1; i <= 6; i++) {
@@ -267,7 +319,6 @@ class Math {
   }
 
   static double javaMathSin(double rad) {
-    // Simple Taylor series approximation for sine
     double x = rad % (2 * 3.1415926535);
     double res = x;
     double term = x;
