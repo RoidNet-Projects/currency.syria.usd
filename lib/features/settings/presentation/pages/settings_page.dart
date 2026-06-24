@@ -264,6 +264,20 @@ class SettingsPage extends ConsumerWidget {
                   onTap: () => _launchUrl(AppConfig.roidnetUrl),
                   child: const Text("www.roidnet.com", style: TextStyle(color: AppColors.primary, decoration: TextDecoration.underline)),
                 ),
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: () => _launchUrl(AppConfig.whatsappUrl),
+                  icon: const Icon(Icons.chat, color: Colors.black87, size: 18),
+                  label: Text(
+                    l10n.whatsappContact,
+                    style: const TextStyle(color: Colors.black87, fontSize: 13, fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF25D366), // WhatsApp Green
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  ),
+                ),
               ],
             ),
           ),

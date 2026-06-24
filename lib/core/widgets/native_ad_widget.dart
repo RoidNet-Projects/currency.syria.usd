@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../services/ads_service.dart';
@@ -43,6 +44,10 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
   }
 
   void _loadNativeAd() {
+    if (!Platform.isAndroid) {
+      // iOS doesn't have a Swift layout factory registered for 'listTile'
+      return;
+    }
     _nativeAd = NativeAd(
       adUnitId: AdsService.nativeAdUnitId,
       factoryId: 'listTile',
@@ -56,6 +61,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
           }
         },
         onAdFailedToLoad: (ad, error) {
+          debugPrint('NativeAd failed to load: $error');
           ad.dispose();
         },
       ),
@@ -73,7 +79,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
     if (_adsRemoved) return const SizedBox.shrink();
     if (_isLoaded && _nativeAd != null) {
       return Container(
-        height: 72,
+        height: 90,
         margin: const EdgeInsets.symmetric(vertical: 8),
         alignment: Alignment.center,
         child: AdWidget(ad: _nativeAd!),

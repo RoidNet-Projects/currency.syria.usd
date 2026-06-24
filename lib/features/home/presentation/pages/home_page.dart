@@ -16,6 +16,8 @@ import '../../../../core/providers/connection_provider.dart';
 import '../../../../core/services/ads_service.dart';
 import '../../domain/models/currency_utils.dart';
 
+import '../../../../core/widgets/syrian_flag_widget.dart';
+
 String formatPrice(double price, bool isNewCurrency) {
   final format = NumberFormat(isNewCurrency ? '#,##0.00' : '#,##0');
   return format.format(price);
@@ -58,6 +60,9 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
     final isNewCurrency = ref.watch(newCurrencyModeProvider);
     final loc = AppLocalizations.of(context)!;
 
+    // Use a clean, localized label like "جديد" or "New"
+    final toggleLabel = loc.newCurrency.contains(' ') ? loc.newCurrency.split(' ').first : loc.newCurrency;
+
     return DoubleBackToCloseWrapper(
       child: DefaultTabController(
         length: 4,
@@ -65,6 +70,31 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
           appBar: AppBar(
             title: Text(loc.appTitle),
             actions: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    toggleLabel,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Transform.scale(
+                    scale: 0.8,
+                    child: Switch(
+                      value: isNewCurrency,
+                      activeTrackColor: AppColors.primary.withValues(alpha: 0.5),
+                      activeThumbColor: AppColors.primary,
+                      onChanged: (val) {
+                        ref.read(newCurrencyModeProvider.notifier).state = val;
+                      },
+                    ),
+                  ),
+                ],
+              ),
               IconButton(
                 icon: const Icon(Icons.settings),
                 onPressed: () {
@@ -92,7 +122,7 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
               // Show combined header toggle only on non-converter tabs
               if (_activeTabIndex != 3)
                 homeState.maybeWhen(
-                  data: (snapshot) => _buildHeaderRow(context, isNewCurrency, snapshot.lastUpdated),
+                  data: (snapshot) => _buildHeaderRow(context, snapshot.lastUpdated),
                   orElse: () => const SizedBox.shrink(),
                 ),
               Expanded(
@@ -131,7 +161,7 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
     );
   }
 
-  Widget _buildHeaderRow(BuildContext context, bool isNewCurrency, DateTime lastUpdated) {
+  Widget _buildHeaderRow(BuildContext context, DateTime lastUpdated) {
     final isOnline = ref.watch(connectionStatusProvider);
     final loc = AppLocalizations.of(context)!;
     final formattedTime = DateFormat('yyyy-MM-dd HH:mm:ss').format(lastUpdated);
@@ -139,50 +169,27 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisAlignment: MainAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isOnline ? AppColors.success : AppColors.textSecondary,
-                ),
-              ).animate(
-                onPlay: (controller) => controller.repeat(reverse: true),
-              ).scale(
-                begin: const Offset(0.8, 0.8),
-                end: const Offset(1.3, 1.3),
-                duration: 1000.ms,
-                curve: Curves.easeInOut,
-              ).fadeIn(duration: 1000.ms),
-              const SizedBox(width: 8),
-              Text(
-                '${loc.lastUpdated}: $formattedTime',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              Text(
-                loc.newCurrency,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Switch(
-                value: isNewCurrency,
-                activeThumbColor: AppColors.primary,
-                onChanged: (val) {
-                  ref.read(newCurrencyModeProvider.notifier).state = val;
-                },
-              ),
-            ],
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isOnline ? AppColors.success : AppColors.textSecondary,
+            ),
+          ).animate(
+            onPlay: (controller) => controller.repeat(reverse: true),
+          ).scale(
+            begin: const Offset(0.8, 0.8),
+            end: const Offset(1.3, 1.3),
+            duration: 1000.ms,
+            curve: Curves.easeInOut,
+          ).fadeIn(duration: 1000.ms),
+          const SizedBox(width: 8),
+          Text(
+            '${loc.lastUpdated}: $formattedTime',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
           ),
         ],
       ),
@@ -671,76 +678,193 @@ class _OldNewCurrencyConverter extends StatefulWidget {
 }
 
 class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
-  final TextEditingController _oldCtrl = TextEditingController();
-  final TextEditingController _newCtrl = TextEditingController();
+  String _inputValue = '';
+  bool _oldToNew = true;
 
-  void _onOldChanged(String val) {
-    final oldAmount = double.tryParse(val);
-    if (oldAmount != null) {
-      _newCtrl.text = formatPrice(oldAmount / 100, true);
-    } else {
-      _newCtrl.clear();
-    }
-  }
-
-  void _onNewChanged(String val) {
-    final cleanVal = val.replaceAll(',', '');
-    final newAmount = double.tryParse(cleanVal);
-    if (newAmount != null) {
-      _oldCtrl.text = formatPrice(newAmount * 100, false);
-    } else {
-      _oldCtrl.clear();
-    }
-  }
-
-  @override
-  void dispose() {
-    _oldCtrl.dispose();
-    _newCtrl.dispose();
-    super.dispose();
+  void _onKeyPress(String key) {
+    setState(() {
+      if (key == 'C') {
+        _inputValue = '';
+      } else if (key == '⌫') {
+        if (_inputValue.isNotEmpty) {
+          _inputValue = _inputValue.substring(0, _inputValue.length - 1);
+        }
+      } else if (key == '.') {
+        if (!_inputValue.contains('.')) {
+          _inputValue = _inputValue.isEmpty ? '0.' : '$_inputValue.';
+        }
+      } else {
+        if (_inputValue.length < 12) {
+          _inputValue += key;
+        }
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
+    final inputValParsed = double.tryParse(_inputValue) ?? 0.0;
+    
+    final outputValue = _oldToNew 
+        ? inputValParsed / 100 
+        : inputValParsed * 100;
+
     return Padding(
-      padding: const EdgeInsets.all(24.0),
-      child: ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      child: Column(
         children: [
-          const SizedBox(height: 16),
-          const Center(
-            child: Text(
-              '🇸🇾',
-              style: TextStyle(fontSize: 80),
+          Expanded(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const SyrianFlagWidget(width: 42, height: 28, borderRadius: 4),
+                    const SizedBox(width: 12),
+                    Text(
+                      '${loc.oldCurrency} ⇄ ${loc.newCurrency.split(' ').first}',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  color: AppColors.surface,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  elevation: 4,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              _oldToNew ? loc.oldCurrency : loc.newCurrency.split(' ').first,
+                              style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                            ),
+                            const Icon(Icons.arrow_downward, color: AppColors.primary, size: 18),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _inputValue.isEmpty ? '0' : _inputValue,
+                          style: const TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8.0),
+                          child: Divider(color: Colors.white12, height: 1),
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              _oldToNew ? loc.newCurrency.split(' ').first : loc.oldCurrency,
+                              style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                            ),
+                            InkWell(
+                              onTap: () {
+                                setState(() {
+                                  _oldToNew = !_oldToNew;
+                                  _inputValue = '';
+                                });
+                              },
+                              borderRadius: BorderRadius.circular(20),
+                              child: Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withValues(alpha: 0.1),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.swap_vert, color: AppColors.primary, size: 20),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          formatPrice(outputValue, _oldToNew),
+                          style: const TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 32),
-          TextField(
-            controller: _oldCtrl,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: _onOldChanged,
-            decoration: InputDecoration(
-              labelText: loc.oldCurrency,
-              prefixIcon: const Icon(Icons.money_off),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          const SizedBox(height: 8),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              childAspectRatio: 1.8,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+            ),
+            itemCount: 12,
+            itemBuilder: (context, index) {
+              final keys = [
+                '1', '2', '3',
+                '4', '5', '6',
+                '7', '8', '9',
+                '.', '0', '⌫',
+              ];
+              final key = keys[index];
+              return ElevatedButton(
+                onPressed: () => _onKeyPress(key),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: key == '⌫' ? AppColors.error.withValues(alpha: 0.15) : AppColors.surface,
+                  foregroundColor: key == '⌫' ? AppColors.error : Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  padding: EdgeInsets.zero,
+                  elevation: 1,
+                ),
+                child: key == '⌫'
+                    ? const Icon(Icons.backspace_outlined, size: 20)
+                    : Text(
+                        key,
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                      ),
+              );
+            },
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: ElevatedButton(
+              onPressed: () => _onKeyPress('C'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.surfaceHighlight,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                elevation: 1,
+              ),
+              child: Text(
+                '${loc.cancel} / C',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              ),
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Icon(Icons.swap_vert, size: 32, color: AppColors.textSecondary),
-          ),
-          TextField(
-            controller: _newCtrl,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: _onNewChanged,
-            decoration: InputDecoration(
-              labelText: loc.newCurrency,
-              prefixIcon: const Icon(Icons.attach_money),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          ),
-          const SizedBox(height: 48),
-          const NativeAdWidget(),
+          const SizedBox(height: 4),
         ],
       ),
     );

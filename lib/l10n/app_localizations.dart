@@ -385,6 +385,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Yearly'**
   String get yearly;
+
+  /// No description provided for @whatsappContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact us on WhatsApp for custom app development'**
+  String get whatsappContact;
 }
 
 class _AppLocalizationsDelegate

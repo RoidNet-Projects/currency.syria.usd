@@ -65,6 +65,19 @@ class IapService {
     }
   }
 
+  Future<List<ProductDetails>> queryProducts(Set<String> productIds) async {
+    try {
+      if (await isHuaweiDevice()) return [];
+      final bool available = await _inAppPurchase.isAvailable();
+      if (!available) return [];
+
+      final ProductDetailsResponse response = await _inAppPurchase.queryProductDetails(productIds);
+      return response.productDetails;
+    } catch (e) {
+      return [];
+    }
+  }
+
   Future<void> buyProduct(String productId) async {
     if (await isHuaweiDevice()) return; // No billing on Huawei
     

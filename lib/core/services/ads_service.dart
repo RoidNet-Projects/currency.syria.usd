@@ -14,6 +14,11 @@ class AdsService {
   bool _initialized = false;
 
   static String get bannerAdUnitId {
+    if (kDebugMode) {
+      return Platform.isAndroid
+          ? 'ca-app-pub-3940256099942544/6300978111'
+          : 'ca-app-pub-3940256099942544/2934735716';
+    }
     if (Platform.isAndroid) {
       return 'ca-app-pub-1953373847953177/9738678238';
     } else if (Platform.isIOS) {
@@ -23,6 +28,11 @@ class AdsService {
   }
 
   static String get interstitialAdUnitId {
+    if (kDebugMode) {
+      return Platform.isAndroid
+          ? 'ca-app-pub-3940256099942544/1033173712'
+          : 'ca-app-pub-3940256099942544/4411468910';
+    }
     if (Platform.isAndroid) {
       return 'ca-app-pub-1953373847953177/8425596560';
     } else if (Platform.isIOS) {
@@ -32,6 +42,11 @@ class AdsService {
   }
 
   static String get rewardedAdUnitId {
+    if (kDebugMode) {
+      return Platform.isAndroid
+          ? 'ca-app-pub-3940256099942544/5224354917'
+          : 'ca-app-pub-3940256099942544/1712485313';
+    }
     if (Platform.isAndroid) {
       return 'ca-app-pub-1953373847953177/1275644524';
     } else if (Platform.isIOS) {
@@ -41,8 +56,13 @@ class AdsService {
   }
 
   static String get nativeAdUnitId {
+    if (kDebugMode) {
+      return Platform.isAndroid
+          ? 'ca-app-pub-3940256099942544/2247696110'
+          : 'ca-app-pub-3940256099942544/3986694573';
+    }
     if (Platform.isAndroid) {
-      return 'ca-app-pub-1953373847953177/5980650961'; // Placeholder/Test Native ID
+      return 'ca-app-pub-1953373847953177/5980650961';
     } else if (Platform.isIOS) {
       return 'ca-app-pub-1953373847953177/8468750860';
     }
@@ -122,9 +142,19 @@ class AdsService {
       // Show Huawei Interstitial
     } else {
       if (_interstitialAd != null) {
-        _interstitialAd!.show();
-        _interstitialAd = null;
-        _loadInterstitialAd(); // Preload next
+        _interstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
+          onAdDismissedFullScreenContent: (ad) {
+            ad.dispose();
+            _interstitialAd = null;
+            _loadInterstitialAd(); // Preload next after close
+          },
+          onAdFailedToShowFullScreenContent: (ad, error) {
+            ad.dispose();
+            _interstitialAd = null;
+            _loadInterstitialAd(); // Preload next after failure
+          },
+        );
+        await _interstitialAd!.show();
       } else {
         _loadInterstitialAd();
       }

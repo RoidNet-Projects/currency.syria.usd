@@ -152,4 +152,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get yearly => 'سنوي';
+
+  @override
+  String get whatsappContact => 'تواصل معنا عبر واتساب لبرمجة تطبيق خاص';
 }

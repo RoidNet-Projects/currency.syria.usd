@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/services/iap_service.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -13,12 +14,15 @@ class PremiumPage extends StatefulWidget {
 class _PremiumPageState extends State<PremiumPage> {
   final IapService _iapService = IapService();
   bool _isHuawei = false;
+  bool _isLoadingProducts = true;
+  List<ProductDetails> _products = [];
 
   @override
   void initState() {
     super.initState();
     _iapService.init();
     _checkHuawei();
+    _loadStoreProducts();
   }
 
   void _checkHuawei() async {
@@ -30,7 +34,39 @@ class _PremiumPageState extends State<PremiumPage> {
     }
   }
 
+  void _loadStoreProducts() async {
+    final products = await _iapService.queryProducts({
+      IapService.removeAdsMonthly,
+      IapService.removeAdsYearly,
+    });
+    if (mounted) {
+      setState(() {
+        _products = products;
+        _isLoadingProducts = false;
+      });
+    }
+  }
+
   void _showSubscriptionPicker(BuildContext context, AppLocalizations loc) {
+    ProductDetails? monthlyProd;
+    ProductDetails? yearlyProd;
+
+    for (final prod in _products) {
+      if (prod.id == IapService.removeAdsMonthly) {
+        monthlyProd = prod;
+      } else if (prod.id == IapService.removeAdsYearly) {
+        yearlyProd = prod;
+      }
+    }
+
+    final String monthlyLabel = monthlyProd != null 
+        ? '${loc.monthly} (${monthlyProd.price})' 
+        : loc.monthly;
+
+    final String yearlyLabel = yearlyProd != null 
+        ? '${loc.yearly} (${yearlyProd.price})' 
+        : loc.yearly;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surface,
@@ -46,7 +82,8 @@ class _PremiumPageState extends State<PremiumPage> {
             const SizedBox(height: 16),
             ListTile(
               leading: const Icon(Icons.calendar_month, color: AppColors.primary),
-              title: Text(loc.monthly, style: const TextStyle(color: Colors.white)),
+              title: Text(monthlyLabel, style: const TextStyle(color: Colors.white)),
+              subtitle: monthlyProd != null ? Text(monthlyProd.description, style: const TextStyle(color: Colors.white60, fontSize: 12)) : null,
               onTap: () {
                 Navigator.pop(context);
                 _iapService.buyProduct(IapService.removeAdsMonthly);
@@ -54,7 +91,8 @@ class _PremiumPageState extends State<PremiumPage> {
             ),
             ListTile(
               leading: const Icon(Icons.calendar_today, color: AppColors.primary),
-              title: Text(loc.yearly, style: const TextStyle(color: Colors.white)),
+              title: Text(yearlyLabel, style: const TextStyle(color: Colors.white)),
+              subtitle: yearlyProd != null ? Text(yearlyProd.description, style: const TextStyle(color: Colors.white60, fontSize: 12)) : null,
               onTap: () {
                 Navigator.pop(context);
                 _iapService.buyProduct(IapService.removeAdsYearly);
@@ -107,7 +145,9 @@ class _PremiumPageState extends State<PremiumPage> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: () => _showSubscriptionPicker(context, loc),
+                  onPressed: _isLoadingProducts 
+                      ? null 
+                      : () => _showSubscriptionPicker(context, loc),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.black87,
@@ -115,10 +155,16 @@ class _PremiumPageState extends State<PremiumPage> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  child: Text(
-                    loc.removeAds,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
+                  child: _isLoadingProducts
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(color: Colors.black87, strokeWidth: 2),
+                        )
+                      : Text(
+                          loc.removeAds,
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
                 ),
               ),
               const SizedBox(height: 16),
