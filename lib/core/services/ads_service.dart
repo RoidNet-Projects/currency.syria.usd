@@ -64,7 +64,7 @@ class AdsService {
           : 'ca-app-pub-3940256099942544/3986694573';
     }
     if (Platform.isAndroid) {
-      return 'ca-app-pub-1953373847953177/5980650961';
+      return 'ca-app-pub-1953373847953177/6310569114';
     } else if (Platform.isIOS) {
       return 'ca-app-pub-1953373847953177/8468750860';
     }

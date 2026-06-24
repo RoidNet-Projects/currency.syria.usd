@@ -393,13 +393,13 @@ class _GoldCard extends StatelessWidget {
     IconData directionIcon;
     if (price.change > 0) {
       directionColor = AppColors.success;
-      directionIcon = Icons.arrow_upward;
+      directionIcon = Icons.trending_up;
     } else if (price.change < 0) {
       directionColor = AppColors.error;
-      directionIcon = Icons.arrow_downward;
+      directionIcon = Icons.trending_down;
     } else {
       directionColor = AppColors.stable;
-      directionIcon = Icons.remove;
+      directionIcon = Icons.trending_flat;
     }
 
     return Card(
@@ -492,9 +492,9 @@ class _GoldCard extends StatelessWidget {
                           const Expanded(child: Divider(height: 1, color: Colors.white12)),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                            child: Icon(directionIcon, color: directionColor, size: 18)
+                            child: Icon(directionIcon, color: directionColor, size: 26)
                                 .animate(onPlay: (controller) => controller.repeat(reverse: true))
-                                .scaleXY(begin: 0.85, end: 1.15, duration: 1000.ms, curve: Curves.easeInOut),
+                                .scaleXY(begin: 0.88, end: 1.12, duration: 1000.ms, curve: Curves.easeInOut),
                           ),
                           const Expanded(child: Divider(height: 1, color: Colors.white12)),
                         ],
@@ -554,13 +554,13 @@ class _CurrencyCard extends StatelessWidget {
     IconData directionIcon;
     if (rate.change > 0) {
       directionColor = AppColors.success;
-      directionIcon = Icons.arrow_upward;
+      directionIcon = Icons.trending_up;
     } else if (rate.change < 0) {
       directionColor = AppColors.error;
-      directionIcon = Icons.arrow_downward;
+      directionIcon = Icons.trending_down;
     } else {
       directionColor = AppColors.stable;
-      directionIcon = Icons.remove;
+      directionIcon = Icons.trending_flat;
     }
 
     final locale = Localizations.localeOf(context).languageCode;
@@ -639,9 +639,9 @@ class _CurrencyCard extends StatelessWidget {
                             const Expanded(child: Divider(height: 1, color: Colors.white12)),
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                              child: Icon(directionIcon, color: directionColor, size: 18)
+                              child: Icon(directionIcon, color: directionColor, size: 26)
                                   .animate(onPlay: (controller) => controller.repeat(reverse: true))
-                                  .scaleXY(begin: 0.85, end: 1.15, duration: 1000.ms, curve: Curves.easeInOut),
+                                  .scaleXY(begin: 0.88, end: 1.12, duration: 1000.ms, curve: Curves.easeInOut),
                             ),
                             const Expanded(child: Divider(height: 1, color: Colors.white12)),
                           ],
@@ -1127,13 +1127,13 @@ class _CryptoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Color changeColor = AppColors.stable;
-    IconData changeIcon = Icons.remove;
+    IconData changeIcon = Icons.trending_flat;
     if (coin.change24h > 0) {
       changeColor = AppColors.success;
-      changeIcon = Icons.arrow_upward;
+      changeIcon = Icons.trending_up;
     } else if (coin.change24h < 0) {
       changeColor = AppColors.error;
-      changeIcon = Icons.arrow_downward;
+      changeIcon = Icons.trending_down;
     }
 
     String priceStr;
@@ -1281,7 +1281,7 @@ class _CryptoCard extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(changeIcon, color: changeColor, size: 16),
+                    Icon(changeIcon, color: changeColor, size: 18),
                     const SizedBox(width: 4),
                     Text(
                       '${coin.change24h.toStringAsFixed(2)}%',
