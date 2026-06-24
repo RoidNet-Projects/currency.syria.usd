@@ -79,7 +79,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
     if (_adsRemoved) return const SizedBox.shrink();
     if (_isLoaded && _nativeAd != null) {
       return Container(
-        height: 90,
+        height: 100,
         margin: const EdgeInsets.symmetric(vertical: 8),
         alignment: Alignment.center,
         child: AdWidget(ad: _nativeAd!),

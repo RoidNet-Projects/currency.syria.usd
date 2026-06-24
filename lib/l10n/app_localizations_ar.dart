@@ -154,14 +154,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get yearly => 'سنوي';
 
   @override
-  String get whatsappContact => 'تواصل معنا عبر واتساب لبرمجة تطبيق خاص';
+  String get whatsappContact => 'تواصل واتساب';
 
   @override
   String get rateAppQuestion => 'هل أعجبك التطبيق وترغب في تقييمه؟';
 
   @override
-  String get rateAppYes => 'نعم، أعجبني';
+  String get rateAppYes => 'أعجبني';
 
   @override
-  String get rateAppNo => 'لدي اقتراحات';
+  String get rateAppNo => 'اقتراحات';
 }

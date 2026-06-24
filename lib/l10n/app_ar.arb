@@ -48,8 +48,8 @@
   "chooseSubscription": "اختر الاشتراك",
   "monthly": "شهري",
   "yearly": "سنوي",
-  "whatsappContact": "تواصل معنا عبر واتساب لبرمجة تطبيق خاص",
+  "whatsappContact": "تواصل واتساب",
   "rateAppQuestion": "هل أعجبك التطبيق وترغب في تقييمه؟",
-  "rateAppYes": "نعم، أعجبني",
-  "rateAppNo": "لدي اقتراحات"
+  "rateAppYes": "أعجبني",
+  "rateAppNo": "اقتراحات"
 }

@@ -19,8 +19,23 @@ import '../../domain/models/currency_utils.dart';
 import '../../../../core/widgets/syrian_flag_widget.dart';
 
 String formatPrice(double price, bool isNewCurrency) {
-  final format = NumberFormat(isNewCurrency ? '#,##0.00' : '#,##0');
-  return format.format(price);
+  if (price % 1 == 0) {
+    return NumberFormat('#,##0').format(price);
+  } else {
+    final formatted = NumberFormat('#,##0.00').format(price);
+    return formatted.replaceAll(RegExp(r'\.00$'), '');
+  }
+}
+
+String formatInput(String input) {
+  if (input.isEmpty) return '0';
+  final parts = input.split('.');
+  final intPart = double.tryParse(parts[0]) ?? 0.0;
+  final formattedInt = NumberFormat('#,##0').format(intPart);
+  if (parts.length > 1) {
+    return '$formattedInt.${parts[1]}';
+  }
+  return formattedInt;
 }
 
 class HomePage extends ConsumerStatefulWidget {
@@ -765,7 +780,7 @@ class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          _inputValue.isEmpty ? '0' : _inputValue,
+                          formatInput(_inputValue),
                           style: const TextStyle(
                             fontSize: 32,
                             fontWeight: FontWeight.bold,

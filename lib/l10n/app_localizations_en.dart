@@ -154,7 +154,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yearly => 'Yearly';
 
   @override
-  String get whatsappContact => 'Contact us on WhatsApp for custom app development';
+  String get whatsappContact => 'WhatsApp Contact';
 
   @override
   String get rateAppQuestion => 'Do you like the app and want to rate it?';
@@ -163,5 +163,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rateAppYes => 'Yes, I like it';
 
   @override
-  String get rateAppNo => 'I have suggestions';
+  String get rateAppNo => 'Suggestions';
 }

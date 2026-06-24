@@ -43,15 +43,12 @@ class SettingsPage extends ConsumerWidget {
   Future<void> _rateApp() async {
     try {
       final inAppReview = InAppReview.instance;
-      if (await inAppReview.isAvailable()) {
-        await inAppReview.requestReview();
-      } else {
-        final String storeLink = Platform.isIOS
-            ? 'https://apps.apple.com/us/app/syrian-pound/id123456789'
-            : 'https://play.google.com/store/apps/details?id=${AppConfig.packageName}';
-        await _launchUrl(storeLink);
-      }
+      // Use openStoreListing directly to guarantee the rating page opens
+      await inAppReview.openStoreListing(
+        appStoreId: '123456789', // iOS App Store ID placeholder
+      );
     } catch (_) {
+      // Fallback
       final String storeLink = Platform.isIOS
           ? 'https://apps.apple.com/us/app/syrian-pound/id123456789'
           : 'https://play.google.com/store/apps/details?id=${AppConfig.packageName}';
@@ -68,23 +65,29 @@ class SettingsPage extends ConsumerWidget {
         title: Text(l10n.rateApp, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         content: Text(l10n.rateAppQuestion, style: const TextStyle(color: Colors.white70)),
         actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _showFeedbackDialog(context, l10n);
-            },
-            child: Text(l10n.rateAppNo, style: const TextStyle(color: Colors.white54)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _rateApp();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            child: Text(l10n.rateAppYes, style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _showFeedbackDialog(context, l10n);
+                },
+                child: Text(l10n.rateAppNo, style: const TextStyle(color: Colors.white54)),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _rateApp();
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                child: Text(l10n.rateAppYes, style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
+              ),
+            ],
           ),
         ],
       ),
@@ -296,11 +299,19 @@ class SettingsPage extends ConsumerWidget {
                   onTap: () => _launchUrl(AppConfig.roidnetUrl),
                   child: const Text("www.roidnet.com", style: TextStyle(color: AppColors.primary, decoration: TextDecoration.underline)),
                 ),
-                const SizedBox(height: 10),
-                IconButton(
+                const SizedBox(height: 12),
+                ElevatedButton.icon(
                   onPressed: () => _launchUrl(AppConfig.whatsappUrl),
-                  icon: const Icon(Icons.chat, color: Color(0xFF25D366), size: 28),
-                  tooltip: l10n.contactDeveloper,
+                  icon: const Icon(Icons.chat, color: Colors.white, size: 16),
+                  label: Text(
+                    l10n.whatsappContact,
+                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF25D366),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  ),
                 ),
               ],
             ),
