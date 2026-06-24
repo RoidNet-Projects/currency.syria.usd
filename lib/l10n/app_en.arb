@@ -48,5 +48,8 @@
   "chooseSubscription": "Choose Subscription",
   "monthly": "Monthly",
   "yearly": "Yearly",
-  "whatsappContact": "Contact us on WhatsApp for custom app development"
+  "whatsappContact": "Contact us on WhatsApp for custom app development",
+  "rateAppQuestion": "Do you like the app and want to rate it?",
+  "rateAppYes": "Yes, I like it",
+  "rateAppNo": "I have suggestions"
 }

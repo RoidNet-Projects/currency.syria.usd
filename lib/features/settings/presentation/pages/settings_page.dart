@@ -59,6 +59,38 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
+  void _showRatingDialog(BuildContext context, AppLocalizations l10n) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(l10n.rateApp, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        content: Text(l10n.rateAppQuestion, style: const TextStyle(color: Colors.white70)),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _showFeedbackDialog(context, l10n);
+            },
+            child: Text(l10n.rateAppNo, style: const TextStyle(color: Colors.white54)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _rateApp();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            child: Text(l10n.rateAppYes, style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showFeedbackDialog(BuildContext context, AppLocalizations l10n) {
     final textCtrl = TextEditingController();
     showDialog(
@@ -223,7 +255,7 @@ class SettingsPage extends ConsumerWidget {
           _SettingsTile(
             icon: Icons.star_outline,
             title: l10n.rateApp,
-            onTap: _rateApp,
+            onTap: () => _showRatingDialog(context, l10n),
           ),
           _SettingsTile(
             icon: Icons.feedback_outlined,
@@ -264,19 +296,11 @@ class SettingsPage extends ConsumerWidget {
                   onTap: () => _launchUrl(AppConfig.roidnetUrl),
                   child: const Text("www.roidnet.com", style: TextStyle(color: AppColors.primary, decoration: TextDecoration.underline)),
                 ),
-                const SizedBox(height: 16),
-                ElevatedButton.icon(
+                const SizedBox(height: 10),
+                IconButton(
                   onPressed: () => _launchUrl(AppConfig.whatsappUrl),
-                  icon: const Icon(Icons.chat, color: Colors.black87, size: 18),
-                  label: Text(
-                    l10n.whatsappContact,
-                    style: const TextStyle(color: Colors.black87, fontSize: 13, fontWeight: FontWeight.bold),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF25D366), // WhatsApp Green
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  ),
+                  icon: const Icon(Icons.chat, color: Color(0xFF25D366), size: 28),
+                  tooltip: l10n.contactDeveloper,
                 ),
               ],
             ),

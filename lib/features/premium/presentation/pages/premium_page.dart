@@ -61,11 +61,11 @@ class _PremiumPageState extends State<PremiumPage> {
 
     final String monthlyLabel = monthlyProd != null 
         ? '${loc.monthly} (${monthlyProd.price})' 
-        : loc.monthly;
+        : '${loc.monthly} (\$0.99)';
 
     final String yearlyLabel = yearlyProd != null 
         ? '${loc.yearly} (${yearlyProd.price})' 
-        : loc.yearly;
+        : '${loc.yearly} (\$9.99)';
 
     showModalBottomSheet(
       context: context,
@@ -83,7 +83,10 @@ class _PremiumPageState extends State<PremiumPage> {
             ListTile(
               leading: const Icon(Icons.calendar_month, color: AppColors.primary),
               title: Text(monthlyLabel, style: const TextStyle(color: Colors.white)),
-              subtitle: monthlyProd != null ? Text(monthlyProd.description, style: const TextStyle(color: Colors.white60, fontSize: 12)) : null,
+              subtitle: Text(
+                monthlyProd != null ? monthlyProd.description : 'إزالة الإعلانات شهرياً / Remove Ads Monthly',
+                style: const TextStyle(color: Colors.white60, fontSize: 12),
+              ),
               onTap: () {
                 Navigator.pop(context);
                 _iapService.buyProduct(IapService.removeAdsMonthly);
@@ -92,7 +95,10 @@ class _PremiumPageState extends State<PremiumPage> {
             ListTile(
               leading: const Icon(Icons.calendar_today, color: AppColors.primary),
               title: Text(yearlyLabel, style: const TextStyle(color: Colors.white)),
-              subtitle: yearlyProd != null ? Text(yearlyProd.description, style: const TextStyle(color: Colors.white60, fontSize: 12)) : null,
+              subtitle: Text(
+                yearlyProd != null ? yearlyProd.description : 'إزالة الإعلانات سنوياً / Remove Ads Yearly',
+                style: const TextStyle(color: Colors.white60, fontSize: 12),
+              ),
               onTap: () {
                 Navigator.pop(context);
                 _iapService.buyProduct(IapService.removeAdsYearly);

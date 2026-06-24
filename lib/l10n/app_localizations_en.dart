@@ -155,4 +155,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get whatsappContact => 'Contact us on WhatsApp for custom app development';
+
+  @override
+  String get rateAppQuestion => 'Do you like the app and want to rate it?';
+
+  @override
+  String get rateAppYes => 'Yes, I like it';
+
+  @override
+  String get rateAppNo => 'I have suggestions';
 }

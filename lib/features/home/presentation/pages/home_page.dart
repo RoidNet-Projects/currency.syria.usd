@@ -60,8 +60,8 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
     final isNewCurrency = ref.watch(newCurrencyModeProvider);
     final loc = AppLocalizations.of(context)!;
 
-    // Use a clean, localized label like "جديد" or "New"
-    final toggleLabel = loc.newCurrency.contains(' ') ? loc.newCurrency.split(' ').first : loc.newCurrency;
+    // Use the full localized label without (/100) (e.g. "العملة الجديدة" or "New Currency")
+    final toggleLabel = loc.newCurrency.split(' ').take(2).join(' ');
 
     return DoubleBackToCloseWrapper(
       child: DefaultTabController(
@@ -69,6 +69,7 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
         child: Scaffold(
           appBar: AppBar(
             title: Text(loc.appTitle),
+            centerTitle: false,
             actions: [
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -76,14 +77,14 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
                   Text(
                     toggleLabel,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: AppColors.primary,
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2),
                   Transform.scale(
-                    scale: 0.8,
+                    scale: 0.75,
                     child: Switch(
                       value: isNewCurrency,
                       activeTrackColor: AppColors.primary.withValues(alpha: 0.5),
@@ -214,17 +215,29 @@ class _CurrenciesList extends StatelessWidget {
       return const Center(child: Text('No currencies available.'));
     }
 
-    final hasNativeAd = currencies.length > 3;
-    final itemsCount = currencies.length + (hasNativeAd ? 1 : 0);
+    // Insert an ad after every 3 currencies
+    final adInterval = 3;
+    final adCount = currencies.length ~/ adInterval;
+    final itemsCount = currencies.length + adCount;
 
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: itemsCount,
       itemBuilder: (context, index) {
-        if (hasNativeAd && index == 3) {
+        // Since we insert after every 3 currencies, the ads appear at positions 3, 7, 11, etc.
+        // Index is an ad if (index + 1) % (adInterval + 1) == 0
+        if ((index + 1) % (adInterval + 1) == 0) {
           return const NativeAdWidget();
         }
-        final currencyIndex = (hasNativeAd && index > 3) ? index - 1 : index;
+
+        // Subtract the number of ads before this index to get the actual currency index
+        final adsBefore = index ~/ (adInterval + 1);
+        final currencyIndex = index - adsBefore;
+
+        if (currencyIndex >= currencies.length) {
+          return const SizedBox.shrink();
+        }
+
         final currency = currencies[currencyIndex];
         return RepaintBoundary(
           child: _CurrencyCard(
@@ -725,7 +738,7 @@ class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
                     const SyrianFlagWidget(width: 42, height: 28, borderRadius: 4),
                     const SizedBox(width: 12),
                     Text(
-                      '${loc.oldCurrency} ⇄ ${loc.newCurrency.split(' ').first}',
+                      '${loc.oldCurrency} ⇄ ${loc.newCurrency.split(' ').take(2).join(' ')}',
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
                     ),
                   ],
@@ -744,7 +757,7 @@ class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              _oldToNew ? loc.oldCurrency : loc.newCurrency.split(' ').first,
+                              _oldToNew ? loc.oldCurrency : loc.newCurrency.split(' ').take(2).join(' '),
                               style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
                             ),
                             const Icon(Icons.arrow_downward, color: AppColors.primary, size: 18),
@@ -769,7 +782,7 @@ class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              _oldToNew ? loc.newCurrency.split(' ').first : loc.oldCurrency,
+                              _oldToNew ? loc.newCurrency.split(' ').take(2).join(' ') : loc.oldCurrency,
                               style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
                             ),
                             InkWell(

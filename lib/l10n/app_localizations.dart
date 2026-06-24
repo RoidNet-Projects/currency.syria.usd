@@ -391,6 +391,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contact us on WhatsApp for custom app development'**
   String get whatsappContact;
+
+  /// No description provided for @rateAppQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you like the app and want to rate it?'**
+  String get rateAppQuestion;
+
+  /// No description provided for @rateAppYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I like it'**
+  String get rateAppYes;
+
+  /// No description provided for @rateAppNo.
+  ///
+  /// In en, this message translates to:
+  /// **'I have suggestions'**
+  String get rateAppNo;
 }
 
 class _AppLocalizationsDelegate
