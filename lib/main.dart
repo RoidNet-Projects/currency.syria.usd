@@ -45,7 +45,7 @@ class MyApp extends ConsumerWidget {
         Locale('en'),
         Locale('ar'),
       ],
-      locale: ref.watch(localeProvider) ?? const Locale('en'), 
+      locale: ref.watch(localeProvider), 
     );
   }
 }

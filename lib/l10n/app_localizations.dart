@@ -395,7 +395,7 @@ abstract class AppLocalizations {
   /// No description provided for @whatsappContact.
   ///
   /// In en, this message translates to:
-  /// **'Contact us on WhatsApp for custom app development'**
+  /// **'WhatsApp Contact'**
   String get whatsappContact;
 
   /// No description provided for @rateAppQuestion.
@@ -413,7 +413,7 @@ abstract class AppLocalizations {
   /// No description provided for @rateAppNo.
   ///
   /// In en, this message translates to:
-  /// **'I have suggestions'**
+  /// **'Suggestions'**
   String get rateAppNo;
 
   /// No description provided for @crypto.
@@ -421,6 +421,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cryptocurrencies'**
   String get crypto;
+
+  /// No description provided for @huaweiNotSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This feature is not supported on Huawei devices.'**
+  String get huaweiNotSupported;
 }
 
 class _AppLocalizationsDelegate

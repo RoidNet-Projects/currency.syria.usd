@@ -170,4 +170,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get crypto => 'العملات الرقمية';
+
+  @override
+  String get huaweiNotSupported => 'هذه الميزة غير مدعومة على أجهزة هواوي.';
 }

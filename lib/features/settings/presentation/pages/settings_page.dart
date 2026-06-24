@@ -395,7 +395,7 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12, left: 16),
+      padding: const EdgeInsetsDirectional.only(bottom: 12, start: 16),
       child: Text(title.toUpperCase(), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, letterSpacing: 1.2, fontSize: 12)),
     );
   }

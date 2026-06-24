@@ -53,5 +53,6 @@
   "rateAppQuestion": "Do you like the app and want to rate it?",
   "rateAppYes": "Yes, I like it",
   "rateAppNo": "Suggestions",
-  "crypto": "Cryptocurrencies"
+  "crypto": "Cryptocurrencies",
+  "huaweiNotSupported": "This feature is not supported on Huawei devices."
 }

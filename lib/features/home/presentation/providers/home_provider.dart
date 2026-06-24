@@ -125,11 +125,13 @@ class HomeStateNotifier extends StateNotifier<AsyncValue<Snapshot>> {
             final updatedCurrencies = currentSnapshot.currencies.map((currency) {
               if (currency.code == code) {
                 final damascusMap = eventData['damascus'] as Map<String, dynamic>?;
+                final hassakahMap = eventData['hassakah'] as Map<String, dynamic>?;
                 final directionStr = eventData['direction'] as String?;
                 
-                if (damascusMap != null) {
+                if (damascusMap != null || hassakahMap != null) {
                   return currency.copyWith(
-                    damascus: CurrencyRate.fromJson(damascusMap),
+                    damascus: damascusMap != null ? CurrencyRate.fromJson(damascusMap) : currency.damascus,
+                    hassakah: hassakahMap != null ? CurrencyRate.fromJson(hassakahMap) : currency.hassakah,
                     direction: directionStr,
                   );
                 }

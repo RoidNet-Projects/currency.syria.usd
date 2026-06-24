@@ -170,4 +170,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get crypto => 'Cryptocurrencies';
+
+  @override
+  String get huaweiNotSupported =>
+      'This feature is not supported on Huawei devices.';
 }

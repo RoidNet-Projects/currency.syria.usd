@@ -145,7 +145,7 @@ class _PremiumPageState extends State<PremiumPage> {
             ),
             const SizedBox(height: 16),
             Text(
-              _isHuawei ? 'This feature is not supported on Huawei devices.' : loc.premiumDesc,
+              _isHuawei ? loc.huaweiNotSupported : loc.premiumDesc,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge,
             ),
