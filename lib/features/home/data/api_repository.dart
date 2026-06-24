@@ -15,7 +15,7 @@ class ApiRepository {
       final response = await _dio.get(
         'https://api.binance.com/api/v3/ticker/24hr',
         queryParameters: {
-          'symbols': '["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT","XRPUSDT","ADAUSDT"]',
+          'symbols': '["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT","XRPUSDT","ADAUSDT","TRXUSDT","DOGEUSDT","XLMUSDT","LTCUSDT","USDCUSDT"]',
         },
       );
       if (response.statusCode == 200) {

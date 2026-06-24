@@ -43,6 +43,8 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
     _loadNativeAd();
   }
 
+  int _retryAttempts = 0;
+
   void _loadNativeAd() {
     if (!Platform.isAndroid) {
       // iOS doesn't have a Swift layout factory registered for 'listTile'
@@ -57,12 +59,32 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
           if (mounted) {
             setState(() {
               _isLoaded = true;
+              _retryAttempts = 0;
             });
           }
         },
         onAdFailedToLoad: (ad, error) {
           debugPrint('NativeAd failed to load: $error');
           ad.dispose();
+          _nativeAd = null;
+          if (mounted) {
+            setState(() {
+              _isLoaded = false;
+            });
+            _retryAttempts++;
+            final delaySeconds = _retryAttempts == 1
+                ? 3
+                : _retryAttempts == 2
+                    ? 6
+                    : _retryAttempts == 3
+                        ? 12
+                        : 15;
+            Future.delayed(Duration(seconds: delaySeconds), () {
+              if (mounted) {
+                _loadNativeAd();
+              }
+            });
+          }
         },
       ),
     )..load();

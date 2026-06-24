@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/widgets/double_back_to_close.dart';
@@ -73,7 +74,7 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
       data: (snapshot) => snapshot.currencies.any((c) => c.hassakah.buy > 0),
       orElse: () => true,
     );
-    final expectedLength = hasHassakah ? 5 : 4;
+    final expectedLength = hasHassakah ? 4 : 3;
 
     if (_tabController == null || _currentLength != expectedLength) {
       _tabController?.dispose();
@@ -91,7 +92,6 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
 
     // Use the full localized label without (/100) (e.g. "العملة الجديدة" or "New Currency")
     final toggleLabel = loc.newCurrency.split(' ').take(2).join(' ');
-    final converterIndex = _currentLength - 1;
 
     return DoubleBackToCloseWrapper(
       child: DefaultTabController(
@@ -127,6 +127,13 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
                 ],
               ),
               IconButton(
+                icon: const Icon(Icons.calculate_outlined),
+                tooltip: loc.oldCurrency,
+                onPressed: () {
+                  _showOldCurrencyConverterBottomSheet(context);
+                },
+              ),
+              IconButton(
                 icon: const Icon(Icons.settings),
                 onPressed: () {
                   context.push(AppRoutes.settings);
@@ -145,18 +152,15 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
                 if (hasHassakah) Tab(text: loc.alhasakah),
                 Tab(text: loc.gold),
                 Tab(text: loc.crypto),
-                Tab(text: loc.oldCurrency),
               ],
             ),
           ),
           body: Column(
             children: [
-              // Show combined header toggle only on non-converter tabs
-              if (_activeTabIndex != converterIndex)
-                homeState.maybeWhen(
-                  data: (snapshot) => _buildHeaderRow(context, snapshot.lastUpdated),
-                  orElse: () => const SizedBox.shrink(),
-                ),
+              homeState.maybeWhen(
+                data: (snapshot) => _buildHeaderRow(context, snapshot.lastUpdated),
+                orElse: () => const SizedBox.shrink(),
+              ),
               Expanded(
                 child: homeState.when(
                   data: (snapshot) {
@@ -179,7 +183,6 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
                           isNewCurrency: isNewCurrency,
                         ),
                         const _CryptoList(),
-                        const _OldNewCurrencyConverter(),
                       ],
                     );
                   },
@@ -190,6 +193,38 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
               const BannerAdWidget(),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  void _showOldCurrencyConverterBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: const BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: const EdgeInsets.only(top: 8),
+        child: Column(
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white24,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const Expanded(
+              child: _OldNewCurrencyConverter(),
+            ),
+          ],
         ),
       ),
     );
@@ -299,29 +334,11 @@ class _GoldList extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Row(
-          children: [
-            Expanded(child: _GoldCard(title: loc.gold24, price: gold.k24, isNewCurrency: isNewCurrency)),
-            const SizedBox(width: 12),
-            Expanded(child: _GoldCard(title: loc.gold22, price: gold.k22, isNewCurrency: isNewCurrency)),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(child: _GoldCard(title: loc.gold21, price: gold.k21, isNewCurrency: isNewCurrency)),
-            const SizedBox(width: 12),
-            Expanded(child: _GoldCard(title: loc.gold18, price: gold.k18, isNewCurrency: isNewCurrency)),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(child: _GoldCard(title: loc.gold14, price: gold.k14, isNewCurrency: isNewCurrency)),
-            const SizedBox(width: 12),
-            const Expanded(child: SizedBox.shrink()), // To keep it aligned or let 14k take full width. Let's make 14k take full width by not having the empty Expanded.
-          ],
-        ),
+        _GoldCard(title: loc.gold24, karat: 24, price: gold.k24, isNewCurrency: isNewCurrency),
+        _GoldCard(title: loc.gold22, karat: 22, price: gold.k22, isNewCurrency: isNewCurrency),
+        _GoldCard(title: loc.gold21, karat: 21, price: gold.k21, isNewCurrency: isNewCurrency),
+        _GoldCard(title: loc.gold18, karat: 18, price: gold.k18, isNewCurrency: isNewCurrency),
+        _GoldCard(title: loc.gold14, karat: 14, price: gold.k14, isNewCurrency: isNewCurrency),
         const SizedBox(height: 16),
         const NativeAdWidget(),
       ],
@@ -331,11 +348,13 @@ class _GoldList extends StatelessWidget {
 
 class _GoldCard extends StatelessWidget {
   final String title;
+  final int karat;
   final GoldPrice price;
   final bool isNewCurrency;
 
   const _GoldCard({
     required this.title,
+    required this.karat,
     required this.price,
     required this.isNewCurrency,
   });
@@ -360,94 +379,125 @@ class _GoldCard extends StatelessWidget {
     }
 
     return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      margin: const EdgeInsets.only(bottom: 16),
+      elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       clipBehavior: Clip.antiAlias,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           gradient: LinearGradient(
             colors: [
-              Colors.white.withValues(alpha: 0.06),
-              Colors.white.withValues(alpha: 0.01),
+              Colors.white.withValues(alpha: 0.08),
+              Colors.white.withValues(alpha: 0.02),
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFD4AF37).withValues(alpha: 0.03),
+              blurRadius: 15,
+              spreadRadius: 2,
+            )
+          ],
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 16.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Custom 3D Gold Ingot Widget drawn with Flutter code
-            const GoldIngotWidget(
-              width: 50,
-              height: 32,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            const Divider(color: Colors.white12, height: 1),
-            const SizedBox(height: 12),
-            // Buy Price
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  AppLocalizations.of(context)!.buy,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 13,
-                  ),
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+        padding: const EdgeInsets.all(16.0),
+        child: IntrinsicHeight(
+          child: Row(
+            children: [
+              SizedBox(
+                width: 110,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(directionIcon, color: directionColor, size: 14),
-                    const SizedBox(width: 4),
+                    GoldIngotWidget(
+                      width: 100,
+                      height: 70,
+                      karat: karat,
+                    ),
+                    const SizedBox(height: 8),
                     Text(
-                      formatPrice(buy, isNewCurrency),
-                      style: TextStyle(
-                        color: directionColor,
+                      title,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
+                        color: const Color(0xFFFFDF73),
                       ),
+                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            // Sell Price
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  AppLocalizations.of(context)!.sell,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 13,
-                  ),
+              ),
+              const SizedBox(width: 12),
+              const VerticalDivider(
+                width: 1,
+                thickness: 1,
+                color: Colors.white24,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          AppLocalizations.of(context)!.buy,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(directionIcon, color: directionColor, size: 18),
+                            const SizedBox(width: 6),
+                            Text(
+                              formatPrice(buy, isNewCurrency),
+                              style: TextStyle(
+                                color: directionColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8.0),
+                      child: Divider(height: 1, color: Colors.white12),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          AppLocalizations.of(context)!.sell,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        Text(
+                          formatPrice(sell, isNewCurrency),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                Text(
-                  formatPrice(sell, isNewCurrency),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -994,11 +1044,44 @@ class _CryptoList extends ConsumerWidget {
         if (coins.isEmpty) {
           return const Center(child: Text('No cryptocurrencies available.'));
         }
+
+        final allCoins = [...coins];
+        // Inject USDT if not present
+        if (!allCoins.any((c) => c.symbol == 'USDT')) {
+          final usdt = CryptoCoin(
+            name: 'Tether',
+            symbol: 'USDT',
+            priceUsd: 1.0,
+            change24h: 0.0,
+          );
+          if (allCoins.length >= 2) {
+            allCoins.insert(2, usdt);
+          } else {
+            allCoins.add(usdt);
+          }
+        }
+
+        // Insert native ad after every 4 coins
+        final adInterval = 4;
+        final adCount = allCoins.length ~/ adInterval;
+        final itemsCount = allCoins.length + adCount;
+
         return ListView.builder(
           padding: const EdgeInsets.all(16),
-          itemCount: coins.length,
+          itemCount: itemsCount,
           itemBuilder: (context, index) {
-            final coin = coins[index];
+            if ((index + 1) % (adInterval + 1) == 0) {
+              return const NativeAdWidget();
+            }
+
+            final adsBefore = index ~/ (adInterval + 1);
+            final coinIndex = index - adsBefore;
+
+            if (coinIndex >= allCoins.length) {
+              return const SizedBox.shrink();
+            }
+
+            final coin = allCoins[coinIndex];
             return _CryptoCard(coin: coin);
           },
         );
@@ -1026,14 +1109,6 @@ class _CryptoCard extends StatelessWidget {
       changeIcon = Icons.arrow_downward;
     }
 
-    String logoEmoji = '🪙';
-    if (coin.symbol == 'BTC') logoEmoji = '₿';
-    if (coin.symbol == 'ETH') logoEmoji = '♦️';
-    if (coin.symbol == 'BNB') logoEmoji = '🔶';
-    if (coin.symbol == 'SOL') logoEmoji = '☀️';
-    if (coin.symbol == 'XRP') logoEmoji = '🌀';
-    if (coin.symbol == 'ADA') logoEmoji = '🔵';
-
     String priceStr;
     if (coin.priceUsd >= 1.0) {
       priceStr = NumberFormat('\$#,##0.00').format(coin.priceUsd);
@@ -1041,18 +1116,106 @@ class _CryptoCard extends StatelessWidget {
       priceStr = NumberFormat('\$#,##0.0000').format(coin.priceUsd);
     }
 
+    final symbolLower = coin.symbol.toLowerCase();
+    final logoUrl = 'https://raw.githubusercontent.com/spothq/cryptocurrency-icons/master/128/color/$symbolLower.png';
+
+    // Beautiful custom gradient colors for placeholders based on symbol
+    final List<Color> fallbackGradients;
+    switch (coin.symbol) {
+      case 'BTC':
+        fallbackGradients = [const Color(0xFFF7931A), const Color(0xFFFFAB4A)];
+        break;
+      case 'ETH':
+        fallbackGradients = [const Color(0xFF3C3C3D), const Color(0xFF626264)];
+        break;
+      case 'USDT':
+        fallbackGradients = [const Color(0xFF26A17B), const Color(0xFF53D1AB)];
+        break;
+      case 'BNB':
+        fallbackGradients = [const Color(0xFFF3BA2F), const Color(0xFFFFD460)];
+        break;
+      case 'SOL':
+        fallbackGradients = [const Color(0xFF14F195), const Color(0xFF9945FF)];
+        break;
+      case 'XRP':
+        fallbackGradients = [const Color(0xFF23292F), const Color(0xFF434E59)];
+        break;
+      case 'ADA':
+        fallbackGradients = [const Color(0xFF0033AD), const Color(0xFF3366FF)];
+        break;
+      case 'TRX':
+        fallbackGradients = [const Color(0xFFEC0623), const Color(0xFFFF4E67)];
+        break;
+      case 'DOGE':
+        fallbackGradients = [const Color(0xFFC2A633), const Color(0xFFE5C855)];
+        break;
+      case 'XLM':
+        fallbackGradients = [const Color(0xFF08B5E5), const Color(0xFF5CD5F7)];
+        break;
+      case 'LTC':
+        fallbackGradients = [const Color(0xFF345D9D), const Color(0xFF6B92CE)];
+        break;
+      case 'USDC':
+        fallbackGradients = [const Color(0xFF2775CA), const Color(0xFF5BA4FF)];
+        break;
+      default:
+        fallbackGradients = [const Color(0xFF5E6F80), const Color(0xFF8CA0B3)];
+    }
+
+    final fallbackWidget = Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          colors: fallbackGradients,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        coin.symbol.isNotEmpty ? coin.symbol.substring(0, 1) : 'C',
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: 18,
+        ),
+      ),
+    );
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(
+            colors: [
+              Colors.white.withValues(alpha: 0.04),
+              Colors.white.withValues(alpha: 0.01),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
         padding: const EdgeInsets.all(16.0),
         child: Row(
           children: [
-            CircleAvatar(
-              backgroundColor: AppColors.surfaceHighlight,
-              radius: 24,
-              child: Text(
-                logoEmoji,
-                style: const TextStyle(fontSize: 24),
+            SizedBox(
+              width: 48,
+              height: 48,
+              child: CachedNetworkImage(
+                imageUrl: logoUrl,
+                placeholder: (context, url) => fallbackWidget,
+                errorWidget: (context, url, error) => fallbackWidget,
+                imageBuilder: (context, imageProvider) => Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    image: DecorationImage(
+                      image: imageProvider,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 16),

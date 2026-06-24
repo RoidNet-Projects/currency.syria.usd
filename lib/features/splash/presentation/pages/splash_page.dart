@@ -44,17 +44,18 @@ class _SplashPageState extends State<SplashPage> {
       // Initialize Background tasks
       await BackgroundService.init();
 
+      final isAr = mounted && Localizations.localeOf(context).languageCode == 'ar';
       setState(() {
         _loadProgress = 0.75;
-        _statusText = 'Preparing ads...';
+        _statusText = isAr ? 'جاري تحديث أسعار العملات...' : 'Updating currency prices...';
       });
 
-      // Initialize Ads Service
-      await AdsService().init();
+      // Initialize Ads Service asynchronously so it doesn't block the startup flow
+      AdsService().init();
 
       setState(() {
         _loadProgress = 1.0;
-        _statusText = 'Ready';
+        _statusText = isAr ? 'جاهز' : 'Ready';
       });
     } catch (e) {
       debugPrint('Initialization error: $e');

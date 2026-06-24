@@ -13,6 +13,8 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   BannerAd? _bannerAd;
   bool _isLoaded = false;
 
+  int _retryAttempts = 0;
+
   @override
   void initState() {
     super.initState();
@@ -29,6 +31,7 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
           if (mounted) {
             setState(() {
               _isLoaded = true;
+              _retryAttempts = 0;
             });
           }
         },
@@ -40,8 +43,15 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
             setState(() {
               _isLoaded = false;
             });
-            // Auto-retry loading after 15 seconds to recover from temporary errors/no-fills
-            Future.delayed(const Duration(seconds: 15), () {
+            _retryAttempts++;
+            final delaySeconds = _retryAttempts == 1
+                ? 3
+                : _retryAttempts == 2
+                    ? 6
+                    : _retryAttempts == 3
+                        ? 12
+                        : 15;
+            Future.delayed(Duration(seconds: delaySeconds), () {
               if (mounted) {
                 _loadBannerAd();
               }

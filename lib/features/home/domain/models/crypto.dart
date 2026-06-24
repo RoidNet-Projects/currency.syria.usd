@@ -20,6 +20,11 @@ class CryptoCoin {
     if (symbol == 'SOLUSDT') name = 'Solana';
     if (symbol == 'XRPUSDT') name = 'Ripple';
     if (symbol == 'ADAUSDT') name = 'Cardano';
+    if (symbol == 'TRXUSDT') name = 'TRON';
+    if (symbol == 'DOGEUSDT') name = 'Dogecoin';
+    if (symbol == 'XLMUSDT') name = 'Stellar';
+    if (symbol == 'LTCUSDT') name = 'Litecoin';
+    if (symbol == 'USDCUSDT') name = 'USD Coin';
 
     return CryptoCoin(
       name: name,
