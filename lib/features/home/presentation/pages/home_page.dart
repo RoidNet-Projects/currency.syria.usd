@@ -50,7 +50,6 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderStateMixin {
   TabController? _tabController;
-  int _activeTabIndex = 0;
   int _currentLength = 5;
 
   @override
@@ -82,12 +81,8 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
       _tabController = TabController(length: _currentLength, vsync: this, initialIndex: 0);
       _tabController!.addListener(() {
         if (_tabController!.indexIsChanging) return;
-        setState(() {
-          _activeTabIndex = _tabController!.index;
-        });
         AdsService().showInterstitialAd();
       });
-      _activeTabIndex = 0;
     }
 
     // Use the full localized label without (/100) (e.g. "العملة الجديدة" or "New Currency")

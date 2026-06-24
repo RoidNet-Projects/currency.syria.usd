@@ -230,7 +230,7 @@ class GoldBarsPainter extends CustomPainter {
     )..layout();
 
     final TextPainter tpNetWt = TextPainter(
-      text: const TextSpan(text: 'NET WT', style: textStyle.copyWith(fontSize: 3.5)),
+      text: TextSpan(text: 'NET WT', style: textStyle.copyWith(fontSize: 3.5)),
       textDirection: TextDirection.ltr,
     )..layout();
 
