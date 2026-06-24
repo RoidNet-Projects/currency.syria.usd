@@ -1,10 +1,12 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:huawei_ads/huawei_ads.dart' as hw;
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'iap_service.dart';
 import '../config/app_config.dart';
+import '../theme/app_colors.dart';
 
 /// Centralized ads service.
 ///
@@ -13,8 +15,10 @@ import '../config/app_config.dart';
 ///  - Huawei Ads Kit (Petal Ads) on HMS-only devices (Huawei / Honor without GMS).
 ///  - UMP consent is requested BEFORE any SDK initialization (GDPR / EEA policy).
 ///  - Audience targeting (COPPA / TFUA) applied via RequestConfiguration.
-///  - Interstitial is frequency-capped via a cooldown to stay AdMob-policy safe.
-class AdsService {
+///  - Interstitial is frequency-capped (cooldown + per-session max) to stay
+///    AdMob-policy safe while monetizing natural transitions.
+///  - App Open Ad is shown on foreground return after a background absence.
+class AdsService with WidgetsBindingObserver {
   static final AdsService _instance = AdsService._internal();
   factory AdsService() => _instance;
   AdsService._internal();
@@ -40,8 +44,30 @@ class AdsService {
   bool _hwRewardLoading = false;
   int _hwRewardLoadAttempts = 0;
 
+  // --- Native ad pool ---
+  // Pre-warmed native ads shared by every NativeAdWidget. A widget "acquires"
+  // one on mount and "releases" it on dispose (instead of destroying it), so
+  // scrolling a slot off-screen and back does NOT trigger a fresh network
+  // load — the same ready-to-show ad is reused instantly.
+  static const int _nativeAdPoolSize = 5;
+  final List<NativeAd> _availableNativeAds = [];
+  final List<VoidCallback> _nativeAdListeners = [];
+  bool _nativeAdsPreloading = false;
+
   // --- Interstitial frequency capping ---
   DateTime? _lastInterstitialShownAt;
+  int _interstitialsShownThisSession = 0;
+
+  // --- App Open Ad ---
+  AppOpenAd? _appOpenAd;
+  DateTime? _appOpenLoadTime;
+  bool _appOpenLoading = false;
+  int _appOpenLoadAttempts = 0;
+
+  // --- App lifecycle (for App Open Ads on foreground return) ---
+  DateTime? _lastBackgroundedAt;
+  bool _isAppOpenAdShowing = false;
+  bool _isObserverRegistered = false;
 
   // ===================== Ad Unit IDs (AdMob) =====================
 
@@ -101,6 +127,20 @@ class AdsService {
     throw UnsupportedError('Unsupported platform');
   }
 
+  static String get appOpenAdUnitId {
+    if (kDebugMode || AppConfig.forceTestAds) {
+      return Platform.isAndroid
+          ? 'ca-app-pub-3940256099942544/9257395921'
+          : 'ca-app-pub-3940256099942544/5575463023';
+    }
+    if (Platform.isAndroid) {
+      return 'ca-app-pub-1953373847953177/3049096470';
+    } else if (Platform.isIOS) {
+      return 'ca-app-pub-1953373847953177/5923093280';
+    }
+    throw UnsupportedError('Unsupported platform');
+  }
+
   // ===================== Huawei slot IDs =====================
 
   static String get hwBannerSlotId =>
@@ -125,6 +165,11 @@ class AdsService {
   Future<void> init() async {
     if (_initialized || _initializing) return;
     _initializing = true;
+
+    if (!_isObserverRegistered) {
+      WidgetsBinding.instance.addObserver(this);
+      _isObserverRegistered = true;
+    }
 
     if (await _iapService.isAdsRemoved()) {
       _initialized = true;
@@ -177,6 +222,8 @@ class AdsService {
     await MobileAds.instance.initialize();
     _loadInterstitialAd();
     _loadRewardedAd();
+    _preloadNativeAds(); // Pre-warm the pool so list ads show instantly.
+    _loadAppOpenAd(); // Pre-warm the App Open Ad for next foreground return.
   }
 
   Future<void> _initHuawei() async {
@@ -362,10 +409,187 @@ class AdsService {
     }
   }
 
+  // ===================== Native Ad pool =====================
+
+  void _preloadNativeAds() {
+    if (_isHuawei || _nativeAdsPreloading) return;
+    _nativeAdsPreloading = true;
+    for (int i = 0; i < _nativeAdPoolSize; i++) {
+      _loadPooledNativeAd();
+    }
+  }
+
+  void _loadPooledNativeAd() {
+    if (_isHuawei) return;
+    final nativeAd = NativeAd(
+      adUnitId: nativeAdUnitId,
+      nativeTemplateStyle: NativeTemplateStyle(
+        templateType: TemplateType.small,
+        mainBackgroundColor: AppColors.surface,
+        cornerRadius: 12.0,
+      ),
+      request: const AdRequest(),
+      listener: NativeAdListener(
+        onAdLoaded: (a) {
+          _availableNativeAds.add(a as NativeAd);
+          _notifyNativeAdListeners();
+        },
+        onAdFailedToLoad: (a, error) {
+          debugPrint('Pooled NativeAd failed to load: $error');
+          a.dispose();
+          // Refill this pool slot shortly so we don't permanently shrink the
+          // available ad count after a transient load failure.
+          Future.delayed(const Duration(seconds: 5), () {
+            if (_initialized && !_isHuawei) _loadPooledNativeAd();
+          });
+        },
+      ),
+    );
+    nativeAd.load();
+  }
+
+  /// Takes a ready-to-show native ad from the pool, or null if the pool is
+  /// empty (caller should then render nothing — collapsing the slot).
+  NativeAd? acquireNativeAd() {
+    if (_isHuawei || _availableNativeAds.isEmpty) return null;
+    return _availableNativeAds.removeLast();
+  }
+
+  /// Returns a previously acquired ad to the pool for reuse. Call this from
+  /// a widget's dispose() instead of disposing the ad.
+  void releaseNativeAd(NativeAd ad) {
+    if (_availableNativeAds.contains(ad)) return;
+    _availableNativeAds.add(ad);
+    _notifyNativeAdListeners();
+  }
+
+  /// Registers a callback fired whenever an ad becomes available in the pool.
+  /// Lets an empty widget pick one up the moment preloading finishes.
+  void registerNativeAdListener(VoidCallback cb) {
+    _nativeAdListeners.add(cb);
+  }
+
+  void unregisterNativeAdListener(VoidCallback cb) {
+    _nativeAdListeners.remove(cb);
+  }
+
+  void _notifyNativeAdListeners() {
+    for (final cb in List<VoidCallback>.of(_nativeAdListeners)) {
+      try {
+        cb();
+      } catch (_) {}
+    }
+  }
+
+  // ===================== App Open Ads =====================
+
+  void _loadAppOpenAd() {
+    if (_isHuawei || _appOpenLoading) return;
+    _appOpenLoading = true;
+    AppOpenAd.load(
+      adUnitId: appOpenAdUnitId,
+      request: const AdRequest(),
+      adLoadCallback: AppOpenAdLoadCallback(
+        onAdLoaded: (ad) {
+          _appOpenLoadTime = DateTime.now();
+          _appOpenLoading = false;
+          _appOpenLoadAttempts = 0;
+          _appOpenAd = ad;
+        },
+        onAdFailedToLoad: (error) {
+          _appOpenLoading = false;
+          _appOpenAd = null;
+          _appOpenLoadAttempts++;
+          final delaySeconds =
+              [4, 8, 16, 32][_appOpenLoadAttempts.clamp(1, 4) - 1];
+          Future.delayed(Duration(seconds: delaySeconds), () {
+            if (!_initialized || _isHuawei) return;
+            _loadAppOpenAd();
+          });
+        },
+      ),
+    );
+  }
+
+  /// App Open Ads expire after 4 hours (AdMob policy).
+  bool _isAppOpenAdAvailable() {
+    return _appOpenAd != null &&
+        _appOpenLoadTime != null &&
+        DateTime.now().difference(_appOpenLoadTime!) <
+            const Duration(hours: 4);
+  }
+
+  /// Shows the cached App Open Ad if one is ready; otherwise preloads for next
+  /// time. Called from [didChangeAppLifecycleState] on foreground return.
+  void showAppOpenAdIfAvailable() {
+    if (_isHuawei) return;
+    if (!_initialized) {
+      _loadAppOpenAd();
+      return;
+    }
+    if (_isAppOpenAdShowing) return;
+    if (!_isAppOpenAdAvailable()) {
+      _appOpenAd?.dispose();
+      _appOpenAd = null;
+      _loadAppOpenAd();
+      return;
+    }
+    _isAppOpenAdShowing = true;
+    _appOpenAd!.fullScreenContentCallback = FullScreenContentCallback(
+      onAdShowedFullScreenContent: (_) {
+        // Treat the app-open impression as a frequency anchor so a returning
+        // user isn't immediately hit by an interstitial on top of it.
+        _lastInterstitialShownAt = DateTime.now();
+      },
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        _appOpenAd = null;
+        _isAppOpenAdShowing = false;
+        _loadAppOpenAd();
+      },
+      onAdFailedToShowFullScreenContent: (ad, error) {
+        ad.dispose();
+        _appOpenAd = null;
+        _isAppOpenAdShowing = false;
+        _loadAppOpenAd();
+      },
+    );
+    _appOpenAd!.show();
+  }
+
+  // --- App lifecycle observer ---
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _lastBackgroundedAt = DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      // The observer is registered while the app is already in the foreground
+      // (during splash), so it never sees the cold start — every paused→resumed
+      // transition it observes is a genuine return from background.
+      final bgAt = _lastBackgroundedAt;
+      _lastBackgroundedAt = null;
+      if (bgAt == null) return;
+      final away = DateTime.now().difference(bgAt);
+      if (away >= AppConfig.appOpenMinBackgroundDuration) {
+        showAppOpenAdIfAvailable();
+      } else {
+        // Keep the cached ad fresh while the user is around.
+        if (!_isAppOpenAdAvailable() && _appOpenAd == null) _loadAppOpenAd();
+      }
+    }
+  }
+
   // ===================== Public: Interstitial =====================
 
   Future<void> showInterstitialAd() async {
     if (await _iapService.isAdsRemoved()) return;
+
+    // Per-session cap (AdMob policy: avoid flooding a single session).
+    if (_interstitialsShownThisSession >=
+        AppConfig.maxInterstitialsPerSession) {
+      return;
+    }
 
     // Frequency cap (AdMob policy: avoid spamming interstitials).
     final now = DateTime.now();
@@ -383,6 +607,7 @@ class AdsService {
       _interstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
         onAdShowedFullScreenContent: (_) {
           _lastInterstitialShownAt = DateTime.now();
+          _interstitialsShownThisSession++;
         },
         onAdDismissedFullScreenContent: (ad) {
           ad.dispose();
@@ -410,6 +635,7 @@ class AdsService {
     final loaded = await ad.isLoaded();
     if (loaded == true) {
       _lastInterstitialShownAt = DateTime.now();
+      _interstitialsShownThisSession++;
       await ad.show();
     } else {
       _loadHwInterstitialAd();

@@ -125,8 +125,14 @@ abstract class AppLocalizations {
   /// No description provided for @feedback.
   ///
   /// In en, this message translates to:
-  /// **'Feedback'**
+  /// **'I have a suggestion'**
   String get feedback;
+
+  /// No description provided for @ourApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Our Apps'**
+  String get ourApps;
 
   /// No description provided for @shareApp.
   ///
@@ -427,6 +433,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This feature is not supported on Huawei devices.'**
   String get huaweiNotSupported;
+
+  /// No description provided for @notificationsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle daily reminders to check prices'**
+  String get notificationsDesc;
+
+  /// No description provided for @notifFrequency.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency'**
+  String get notifFrequency;
+
+  /// No description provided for @freqOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Once a day'**
+  String get freqOnce;
+
+  /// No description provided for @freqTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'Twice a day'**
+  String get freqTwice;
+
+  /// No description provided for @notifSoftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay updated! 🔔'**
+  String get notifSoftTitle;
+
+  /// No description provided for @notifSoftBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get gentle daily reminders with the latest currency and gold prices. You can change this anytime in Settings.'**
+  String get notifSoftBody;
+
+  /// No description provided for @notifSoftAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get notifSoftAllow;
+
+  /// No description provided for @notifSoftLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notifSoftLater;
+
+  /// No description provided for @notifGrantedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications enabled ✅'**
+  String get notifGrantedMsg;
+
+  /// No description provided for @notifDeniedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are turned off. You can enable them later from Settings.'**
+  String get notifDeniedMsg;
+
+  /// No description provided for @nTitle01.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Dollar Rate 💵'**
+  String get nTitle01;
+
+  /// No description provided for @nBody01.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the USD rate against the Syrian pound right now'**
+  String get nBody01;
+
+  /// No description provided for @nTitle02.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold Prices Today 🥇'**
+  String get nTitle02;
+
+  /// No description provided for @nBody02.
+  ///
+  /// In en, this message translates to:
+  /// **'21K, 22K, and 24K gold prices are ready to view'**
+  String get nBody02;
+
+  /// No description provided for @nTitle03.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh Exchange Rates 💱'**
+  String get nTitle03;
+
+  /// No description provided for @nBody03.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to see the latest currency prices in Syria'**
+  String get nBody03;
+
+  /// No description provided for @nTitle04.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Morning ☀️'**
+  String get nTitle04;
+
+  /// No description provided for @nBody04.
+  ///
+  /// In en, this message translates to:
+  /// **'Start your day with today\'s currency and gold prices'**
+  String get nBody04;
+
+  /// No description provided for @nTitle05.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening Update 🌙'**
+  String get nTitle05;
+
+  /// No description provided for @nBody05.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrap up your day with the latest exchange rates'**
+  String get nBody05;
+
+  /// No description provided for @nTitle06.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Market Snapshot 📊'**
+  String get nTitle06;
+
+  /// No description provided for @nBody06.
+  ///
+  /// In en, this message translates to:
+  /// **'Your quick currency overview is ready'**
+  String get nBody06;
+
+  /// No description provided for @nTitle07.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Syrian Pound App 🇸🇾'**
+  String get nTitle07;
+
+  /// No description provided for @nBody07.
+  ///
+  /// In en, this message translates to:
+  /// **'One tap for today\'s rates and gold prices'**
+  String get nBody07;
+
+  /// No description provided for @nTitle08.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices Just Refreshed ✨'**
+  String get nTitle08;
+
+  /// No description provided for @nBody08.
+  ///
+  /// In en, this message translates to:
+  /// **'New rates are available — take a quick look'**
+  String get nBody08;
+
+  /// No description provided for @nTitle09.
+  ///
+  /// In en, this message translates to:
+  /// **'Track the Pound 💹'**
+  String get nTitle09;
+
+  /// No description provided for @nBody09.
+  ///
+  /// In en, this message translates to:
+  /// **'See how the Syrian pound is performing today'**
+  String get nBody09;
+
+  /// No description provided for @nTitle10.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold Per Gram 🏷️'**
+  String get nTitle10;
+
+  /// No description provided for @nBody10.
+  ///
+  /// In en, this message translates to:
+  /// **'Check today\'s gold prices across all karats'**
+  String get nBody10;
+
+  /// No description provided for @nTitle11.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Check 🔔'**
+  String get nTitle11;
+
+  /// No description provided for @nBody11.
+  ///
+  /// In en, this message translates to:
+  /// **'A 10-second look keeps you in the loop'**
+  String get nBody11;
+
+  /// No description provided for @nTitle12.
+  ///
+  /// In en, this message translates to:
+  /// **'Market Open 🏦'**
+  String get nTitle12;
+
+  /// No description provided for @nBody12.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s buy and sell rates are one tap away'**
+  String get nBody12;
+
+  /// No description provided for @nTitle13.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold & Currency 🔮'**
+  String get nTitle13;
+
+  /// No description provided for @nBody13.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in one place — open the app'**
+  String get nBody13;
+
+  /// No description provided for @nTitle14.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Calculator 🧮'**
+  String get nTitle14;
+
+  /// No description provided for @nBody14.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert currencies easily inside the app'**
+  String get nBody14;
+
+  /// No description provided for @nTitle15.
+  ///
+  /// In en, this message translates to:
+  /// **'We Update Daily ❤️'**
+  String get nTitle15;
+
+  /// No description provided for @nBody15.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh prices every day — tap to view them'**
+  String get nBody15;
+
+  /// No description provided for @nTitle16.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay Informed 📈'**
+  String get nTitle16;
+
+  /// No description provided for @nBody16.
+  ///
+  /// In en, this message translates to:
+  /// **'Reliable currency tracking for the Syrian pound'**
+  String get nBody16;
+
+  /// No description provided for @nTitle17.
+  ///
+  /// In en, this message translates to:
+  /// **'Never Miss a Rate 👀'**
+  String get nTitle17;
+
+  /// No description provided for @nBody17.
+  ///
+  /// In en, this message translates to:
+  /// **'Open for the latest currency and gold updates'**
+  String get nBody17;
+
+  /// No description provided for @nTitle18.
+  ///
+  /// In en, this message translates to:
+  /// **'USD / SYP Snapshot 💲'**
+  String get nTitle18;
+
+  /// No description provided for @nBody18.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s dollar exchange rate is ready'**
+  String get nBody18;
+
+  /// No description provided for @nTitle19.
+  ///
+  /// In en, this message translates to:
+  /// **'Time to Check ⏰'**
+  String get nTitle19;
+
+  /// No description provided for @nBody19.
+  ///
+  /// In en, this message translates to:
+  /// **'A quick tap keeps you ahead of the market'**
+  String get nBody19;
+
+  /// No description provided for @nTitle20.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted Prices 📲'**
+  String get nTitle20;
+
+  /// No description provided for @nBody20.
+  ///
+  /// In en, this message translates to:
+  /// **'Your daily source for Syrian currency rates'**
+  String get nBody20;
 }
 
 class _AppLocalizationsDelegate

@@ -22,7 +22,17 @@ class AppConfig {
 
   // ---- Interstitial frequency capping (AdMob policy compliant) ----
   // Minimum interval between two interstitial impressions.
-  static const Duration interstitialCooldown = Duration(minutes: 2);
+  static const Duration interstitialCooldown = Duration(seconds: 90);
+
+  // Maximum interstitial impressions per app session. Prevents flooding a
+  // single session while still monetizing every natural transition.
+  static const int maxInterstitialsPerSession = 4;
+
+  // ---- App Open Ads ----
+  // Show an App Open Ad only after the app was backgrounded for at least this
+  // long, so very quick task-switches (e.g. notification peek) are not
+  // interrupted. 30s keeps a high fill rate while staying AdMob-policy safe.
+  static const Duration appOpenMinBackgroundDuration = Duration(seconds: 30);
 
   // ---- Huawei Ads Kit (Petal Ads) slot IDs (from AppGallery Connect) ----
   static const String huaweiBannerAdSlotId = 'f663o18g94';
@@ -44,6 +54,8 @@ class AppConfig {
       'https://roidnet.com/links/app-terms.html?utm_source=$packageSuffix';
   static String get iqraUrl =>
       'https://roidnet.com/links/iqra.html?utm_source=$packageSuffix';
+  static String get appsUrl =>
+      'https://roidnet.com/links/apps.html?utm_source=$packageSuffix';
   static String get roidnetUrl => 'https://roidnet.com/';
   static String get whatsappUrl => 'https://wa.me/905510185488';
   static const String supportEmail = 'info@roidnet.com';

@@ -3,8 +3,17 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:huawei_ads/huawei_ads.dart' as hw;
 import '../services/ads_service.dart';
 import '../services/iap_service.dart';
-import '../theme/app_colors.dart';
 
+/// A native ad slot.
+///
+/// Instead of loading (and destroying) its own native ad on every mount/dispose
+/// cycle — which caused the "ad disappears after scrolling" bug in a ListView —
+/// this widget borrows an already-loaded ad from the shared pool kept by
+/// [AdsService] and returns it on dispose. Scrolling a slot off-screen and back
+/// therefore shows the ad instantly, with no reload.
+///
+/// If no ad is currently available in the pool, the slot collapses to nothing
+/// (no placeholder), which is the desired behavior.
 class NativeAdWidget extends StatefulWidget {
   const NativeAdWidget({super.key});
 
@@ -13,19 +22,21 @@ class NativeAdWidget extends StatefulWidget {
 }
 
 class _NativeAdWidgetState extends State<NativeAdWidget> {
-  NativeAd? _nativeAd;
-  bool _isLoaded = false;
+  /// Borrowed from the pool. Not owned — returned on dispose.
+  NativeAd? _ad;
   bool _adsRemoved = false;
   bool _isHuawei = false;
+
   final IapService _iapService = IapService();
+  VoidCallback? _poolListener;
 
   @override
   void initState() {
     super.initState();
-    _checkAdsAndLoad();
+    _checkStateAndAcquire();
   }
 
-  void _checkAdsAndLoad() async {
+  Future<void> _checkStateAndAcquire() async {
     final removed = await _iapService.isAdsRemoved();
     final huawei = await _iapService.isHuaweiDevice();
     if (!mounted) return;
@@ -33,61 +44,38 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
       _adsRemoved = removed;
       _isHuawei = huawei;
     });
-    if (removed || huawei) return; // Huawei path renders in build().
-    _loadNativeAd();
+    if (removed || huawei) return; // Huawei renders via build(); removed hides.
+
+    // Grab an already-loaded ad immediately if one is waiting.
+    _tryAcquire();
+
+    // Otherwise, pick one up the moment the pool finishes preloading.
+    _poolListener = () {
+      if (mounted && _ad == null) _tryAcquire();
+    };
+    AdsService().registerNativeAdListener(_poolListener!);
   }
 
-  int _retryAttempts = 0;
-
-  void _loadNativeAd() {
-    _nativeAd = NativeAd(
-      adUnitId: AdsService.nativeAdUnitId,
-      nativeTemplateStyle: NativeTemplateStyle(
-        templateType: TemplateType.small,
-        // Theme-aware background instead of a hardcoded color.
-        mainBackgroundColor: AppColors.surface,
-        cornerRadius: 12.0,
-      ),
-      request: const AdRequest(),
-      listener: NativeAdListener(
-        onAdLoaded: (ad) {
-          if (mounted) {
-            setState(() {
-              _isLoaded = true;
-              _retryAttempts = 0;
-            });
-          }
-        },
-        onAdFailedToLoad: (ad, error) {
-          debugPrint('NativeAd failed to load: $error');
-          ad.dispose();
-          _nativeAd = null;
-          if (mounted) {
-            setState(() {
-              _isLoaded = false;
-            });
-            _retryAttempts++;
-            final delaySeconds = _retryAttempts == 1
-                ? 3
-                : _retryAttempts == 2
-                    ? 6
-                    : _retryAttempts == 3
-                        ? 12
-                        : 15;
-            Future.delayed(Duration(seconds: delaySeconds), () {
-              if (mounted) {
-                _loadNativeAd();
-              }
-            });
-          }
-        },
-      ),
-    )..load();
+  void _tryAcquire() {
+    if (_ad != null) return;
+    final ad = AdsService().acquireNativeAd();
+    if (ad != null && mounted) {
+      setState(() => _ad = ad);
+    }
   }
 
   @override
   void dispose() {
-    _nativeAd?.dispose();
+    if (_poolListener != null) {
+      AdsService().unregisterNativeAdListener(_poolListener!);
+    }
+    final ad = _ad;
+    _ad = null;
+    // Return the ad to the shared pool instead of destroying it, so it can be
+    // reused instantly when this (or another) slot scrolls back into view.
+    if (ad != null) {
+      AdsService().releaseNativeAd(ad);
+    }
     super.dispose();
   }
 
@@ -111,14 +99,16 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
       );
     }
 
-    if (_isLoaded && _nativeAd != null) {
+    final ad = _ad;
+    if (ad != null) {
       return Container(
         height: 100,
         margin: const EdgeInsets.symmetric(vertical: 8),
         alignment: Alignment.center,
-        child: AdWidget(ad: _nativeAd!),
+        child: AdWidget(ad: ad),
       );
     }
+    // No ad available right now — collapse the slot to nothing.
     return const SizedBox.shrink();
   }
 }

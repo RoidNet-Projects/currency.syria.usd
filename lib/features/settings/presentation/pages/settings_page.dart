@@ -13,6 +13,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/config/app_routes.dart';
 import '../../../../core/providers/locale_provider.dart';
+import '../../../../core/services/notification_service.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -246,6 +247,7 @@ class SettingsPage extends ConsumerWidget {
           
           const SizedBox(height: 24),
           _SectionHeader(title: l10n.general),
+          const _NotificationsSection(),
           _SettingsTile(
             icon: Icons.language_outlined,
             title: l10n.language,
@@ -274,6 +276,11 @@ class SettingsPage extends ConsumerWidget {
             icon: Icons.share_outlined,
             title: l10n.shareApp,
             onTap: () => _shareApp(context, l10n),
+          ),
+          _SettingsTile(
+            icon: Icons.apps_outlined,
+            title: l10n.ourApps,
+            onTap: () => _launchUrl(AppConfig.appsUrl),
           ),
           
           const SizedBox(height: 24),
@@ -320,6 +327,142 @@ class SettingsPage extends ConsumerWidget {
           const _VersionInfoWidget(),
           const SizedBox(height: 20),
         ],
+      ),
+    );
+  }
+}
+
+class _NotificationsSection extends StatefulWidget {
+  const _NotificationsSection();
+
+  @override
+  State<_NotificationsSection> createState() => _NotificationsSectionState();
+}
+
+class _NotificationsSectionState extends State<_NotificationsSection> {
+  bool? _enabled; // null = still loading from prefs
+  int _frequency = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final en = await NotificationService.instance.isEnabled();
+    final fr = await NotificationService.instance.getFrequency();
+    if (mounted) setState(() { _enabled = en; _frequency = fr; });
+  }
+
+  Future<void> _onToggle(bool val) async {
+    final l = AppLocalizations.of(context)!;
+    if (val) {
+      final ok = await NotificationService.instance.enableFromUser(l, _frequency);
+      if (!mounted) return;
+      setState(() => _enabled = ok);
+      _toast(ok ? l.notifGrantedMsg : l.notifDeniedMsg);
+    } else {
+      await NotificationService.instance.disable();
+      if (!mounted) return;
+      setState(() => _enabled = false);
+    }
+  }
+
+  Future<void> _setFrequency(int f) async {
+    final l = AppLocalizations.of(context)!;
+    setState(() => _frequency = f);
+    await NotificationService.instance.setFrequency(f, l);
+  }
+
+  void _toast(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.surfaceHighlight,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final enabled = _enabled ?? false;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+      ),
+      child: Column(
+        children: [
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+            secondary: const Icon(Icons.notifications_active_outlined, color: Colors.white70),
+            title: Text(l.notifications, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500)),
+            subtitle: Text(l.notificationsDesc, style: const TextStyle(color: Colors.white38, fontSize: 12)),
+            value: enabled,
+            activeThumbColor: AppColors.primary,
+            activeTrackColor: AppColors.primary.withValues(alpha: 0.5),
+            onChanged: _onToggle,
+          ),
+          if (enabled) ...[
+            const Divider(height: 1, color: Colors.white10, indent: 16, endIndent: 16),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+              child: Row(
+                children: [
+                  Text(l.notifFrequency, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                  const Spacer(),
+                  _SegmentedChoice(
+                    label: l.freqOnce,
+                    selected: _frequency == 1,
+                    onTap: () => _setFrequency(1),
+                  ),
+                  const SizedBox(width: 8),
+                  _SegmentedChoice(
+                    label: l.freqTwice,
+                    selected: _frequency == 2,
+                    onTap: () => _setFrequency(2),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SegmentedChoice extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _SegmentedChoice({required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary.withValues(alpha: 0.18) : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: selected ? AppColors.primary : Colors.white24),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? AppColors.primary : Colors.white60,
+            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+            fontSize: 12,
+          ),
+        ),
       ),
     );
   }

@@ -21,7 +21,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rateApp => 'Rate App';
 
   @override
-  String get feedback => 'Feedback';
+  String get feedback => 'I have a suggestion';
+
+  @override
+  String get ourApps => 'Our Apps';
 
   @override
   String get shareApp => 'Share App';
@@ -174,4 +177,156 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get huaweiNotSupported =>
       'This feature is not supported on Huawei devices.';
+
+  @override
+  String get notificationsDesc => 'Gentle daily reminders to check prices';
+
+  @override
+  String get notifFrequency => 'Frequency';
+
+  @override
+  String get freqOnce => 'Once a day';
+
+  @override
+  String get freqTwice => 'Twice a day';
+
+  @override
+  String get notifSoftTitle => 'Stay updated! 🔔';
+
+  @override
+  String get notifSoftBody =>
+      'Get gentle daily reminders with the latest currency and gold prices. You can change this anytime in Settings.';
+
+  @override
+  String get notifSoftAllow => 'Allow notifications';
+
+  @override
+  String get notifSoftLater => 'Not now';
+
+  @override
+  String get notifGrantedMsg => 'Notifications enabled ✅';
+
+  @override
+  String get notifDeniedMsg =>
+      'Notifications are turned off. You can enable them later from Settings.';
+
+  @override
+  String get nTitle01 => 'Today\'s Dollar Rate 💵';
+
+  @override
+  String get nBody01 => 'Check the USD rate against the Syrian pound right now';
+
+  @override
+  String get nTitle02 => 'Gold Prices Today 🥇';
+
+  @override
+  String get nBody02 => '21K, 22K, and 24K gold prices are ready to view';
+
+  @override
+  String get nTitle03 => 'Fresh Exchange Rates 💱';
+
+  @override
+  String get nBody03 => 'Tap to see the latest currency prices in Syria';
+
+  @override
+  String get nTitle04 => 'Good Morning ☀️';
+
+  @override
+  String get nBody04 => 'Start your day with today\'s currency and gold prices';
+
+  @override
+  String get nTitle05 => 'Evening Update 🌙';
+
+  @override
+  String get nBody05 => 'Wrap up your day with the latest exchange rates';
+
+  @override
+  String get nTitle06 => 'Daily Market Snapshot 📊';
+
+  @override
+  String get nBody06 => 'Your quick currency overview is ready';
+
+  @override
+  String get nTitle07 => 'Your Syrian Pound App 🇸🇾';
+
+  @override
+  String get nBody07 => 'One tap for today\'s rates and gold prices';
+
+  @override
+  String get nTitle08 => 'Prices Just Refreshed ✨';
+
+  @override
+  String get nBody08 => 'New rates are available — take a quick look';
+
+  @override
+  String get nTitle09 => 'Track the Pound 💹';
+
+  @override
+  String get nBody09 => 'See how the Syrian pound is performing today';
+
+  @override
+  String get nTitle10 => 'Gold Per Gram 🏷️';
+
+  @override
+  String get nBody10 => 'Check today\'s gold prices across all karats';
+
+  @override
+  String get nTitle11 => 'Quick Check 🔔';
+
+  @override
+  String get nBody11 => 'A 10-second look keeps you in the loop';
+
+  @override
+  String get nTitle12 => 'Market Open 🏦';
+
+  @override
+  String get nBody12 => 'Today\'s buy and sell rates are one tap away';
+
+  @override
+  String get nTitle13 => 'Gold & Currency 🔮';
+
+  @override
+  String get nBody13 => 'Everything in one place — open the app';
+
+  @override
+  String get nTitle14 => 'Smart Calculator 🧮';
+
+  @override
+  String get nBody14 => 'Convert currencies easily inside the app';
+
+  @override
+  String get nTitle15 => 'We Update Daily ❤️';
+
+  @override
+  String get nBody15 => 'Fresh prices every day — tap to view them';
+
+  @override
+  String get nTitle16 => 'Stay Informed 📈';
+
+  @override
+  String get nBody16 => 'Reliable currency tracking for the Syrian pound';
+
+  @override
+  String get nTitle17 => 'Never Miss a Rate 👀';
+
+  @override
+  String get nBody17 => 'Open for the latest currency and gold updates';
+
+  @override
+  String get nTitle18 => 'USD / SYP Snapshot 💲';
+
+  @override
+  String get nBody18 => 'Today\'s dollar exchange rate is ready';
+
+  @override
+  String get nTitle19 => 'Time to Check ⏰';
+
+  @override
+  String get nBody19 => 'A quick tap keeps you ahead of the market';
+
+  @override
+  String get nTitle20 => 'Trusted Prices 📲';
+
+  @override
+  String get nBody20 => 'Your daily source for Syrian currency rates';
 }

@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
-import '../../../../core/services/background_service.dart';
+import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/ads_service.dart';
 import '../../../../core/config/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -43,8 +43,10 @@ class _SplashPageState extends State<SplashPage> {
         _statusText = 'Setting up background tasks...';
       });
 
-      // Initialize Background tasks
-      await BackgroundService.init();
+      // Initialize local notification engine (no push server).
+      // Plugin + timezone + channel are set up here; actual permission is
+      // requested later via a soft-ask once the user reaches the home screen.
+      await NotificationService.instance.init();
 
       final isAr = mounted && Localizations.localeOf(context).languageCode == 'ar';
       setState(() {
@@ -70,7 +72,11 @@ class _SplashPageState extends State<SplashPage> {
       await AdsService().requestConsent();
 
       // Initialize Ads Service after consent is gathered.
-      AdsService().init();
+      // Await so the SDK is ready and the native-ad pool starts pre-warming
+      // BEFORE the home screen mounts its ad widgets. This eliminates the
+      // race that caused ads to fail their first load and then sit in a long
+      // backoff retry.
+      await AdsService().init();
 
       setState(() {
         _loadProgress = 1.0;

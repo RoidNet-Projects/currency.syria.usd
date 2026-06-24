@@ -21,7 +21,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rateApp => 'قيّم التطبيق';
 
   @override
-  String get feedback => 'الملاحظات';
+  String get feedback => 'لدي اقتراح';
+
+  @override
+  String get ourApps => 'تطبيقاتنا';
 
   @override
   String get shareApp => 'شارك التطبيق';
@@ -173,4 +176,156 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get huaweiNotSupported => 'هذه الميزة غير مدعومة على أجهزة هواوي.';
+
+  @override
+  String get notificationsDesc => 'تذكيرات يومية لطيفة للاطلاع على الأسعار';
+
+  @override
+  String get notifFrequency => 'التكرار';
+
+  @override
+  String get freqOnce => 'مرة يومياً';
+
+  @override
+  String get freqTwice => 'مرتين يومياً';
+
+  @override
+  String get notifSoftTitle => 'ابقَ على اطلاع! 🔔';
+
+  @override
+  String get notifSoftBody =>
+      'احصل على تذكيرات يومية لطيفة بأحدث أسعار العملات والذهب. يمكنك تغيير ذلك في أي وقت من الإعدادات.';
+
+  @override
+  String get notifSoftAllow => 'السماح بالإشعارات';
+
+  @override
+  String get notifSoftLater => 'ليس الآن';
+
+  @override
+  String get notifGrantedMsg => 'تم تفعيل الإشعارات ✅';
+
+  @override
+  String get notifDeniedMsg =>
+      'الإشعارات معطّلة. يمكنك تفعيلها لاحقاً من الإعدادات.';
+
+  @override
+  String get nTitle01 => 'سعر الدولار اليوم 💵';
+
+  @override
+  String get nBody01 => 'تحقق من سعر الدولار مقابل الليرة السورية الآن';
+
+  @override
+  String get nTitle02 => 'أسعار الذهب اليوم 🥇';
+
+  @override
+  String get nBody02 => 'أسعار الذهب عيار 21 و22 و24 جاهزة للعرض';
+
+  @override
+  String get nTitle03 => 'أسعار صرف محدّثة 💱';
+
+  @override
+  String get nBody03 => 'اضغط لرؤية أحدث أسعار العملات في سوريا';
+
+  @override
+  String get nTitle04 => 'صباح الخير ☀️';
+
+  @override
+  String get nBody04 => 'ابدأ يومك بمعرفة أسعار العملات والذهب اليوم';
+
+  @override
+  String get nTitle05 => 'تحديث المساء 🌙';
+
+  @override
+  String get nBody05 => 'اختم يومك بأحدث أسعار الصرف';
+
+  @override
+  String get nTitle06 => 'نظرة سريعة على السوق 📊';
+
+  @override
+  String get nBody06 => 'ملخص العملات اليومي بانتظارك';
+
+  @override
+  String get nTitle07 => 'تطبيق الليرة السورية 🇸🇾';
+
+  @override
+  String get nBody07 => 'نقرة واحدة لأحدث الأسعار وأسعار الذهب';
+
+  @override
+  String get nTitle08 => 'تم تحديث الأسعار ✨';
+
+  @override
+  String get nBody08 => 'أسعار جديدة متوفرة — ألقِ نظرة سريعة';
+
+  @override
+  String get nTitle09 => 'تابع الليرة 💹';
+
+  @override
+  String get nBody09 => 'شاهد أداء الليرة السورية اليوم';
+
+  @override
+  String get nTitle10 => 'سعر الذهب للغرام 🏷️';
+
+  @override
+  String get nBody10 => 'تحقق من أسعار الذهب اليوم لجميع العيارات';
+
+  @override
+  String get nTitle11 => 'تحقق سريع 🔔';
+
+  @override
+  String get nBody11 => 'عشر ثوانٍ من الوقت تبقيك على اطلاع';
+
+  @override
+  String get nTitle12 => 'السوق مفتوح 🏦';
+
+  @override
+  String get nBody12 => 'أسعار الشراء والبيع اليوم على بُعد نقرة';
+
+  @override
+  String get nTitle13 => 'الذهب والعملات 🔮';
+
+  @override
+  String get nBody13 => 'كل ما تحتاجه في مكان واحد — افتح التطبيق';
+
+  @override
+  String get nTitle14 => 'حاسبة ذكية 🧮';
+
+  @override
+  String get nBody14 => 'حوّل العملات بسهولة داخل التطبيق';
+
+  @override
+  String get nTitle15 => 'نحدّث يومياً ❤️';
+
+  @override
+  String get nBody15 => 'أسعار طازجة كل يوم — اضغط لعرضها';
+
+  @override
+  String get nTitle16 => 'ابقَ على اطلاع 📈';
+
+  @override
+  String get nBody16 => 'متابعة موثوقة لأسعار الليرة السورية';
+
+  @override
+  String get nTitle17 => 'لا تفوّت السعر 👀';
+
+  @override
+  String get nBody17 => 'افتح لأحدث تحديثات العملات والذهب';
+
+  @override
+  String get nTitle18 => 'سعر الدولار مقابل الليرة 💲';
+
+  @override
+  String get nBody18 => 'سعر صرف الدولار اليوم جاهز للعرض';
+
+  @override
+  String get nTitle19 => 'حان وقت التحقق ⏰';
+
+  @override
+  String get nBody19 => 'نقرة سريعة تبقيك متقدماً على السوق';
+
+  @override
+  String get nTitle20 => 'أسعار موثوقة 📲';
+
+  @override
+  String get nBody20 => 'مصدرك اليومي لأسعار العملات السورية';
 }

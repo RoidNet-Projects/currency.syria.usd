@@ -18,6 +18,7 @@ import '../../domain/models/currency_utils.dart';
 
 import '../../../../core/widgets/syrian_flag_widget.dart';
 import '../../../../core/widgets/gold_ingot_widget.dart';
+import '../../../../core/services/notification_service.dart';
 
 String formatPrice(double price, bool isNewCurrency) {
   if (price % 1 == 0) {
@@ -49,6 +50,7 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderStateMixin {
   TabController? _tabController;
   int _currentLength = 5;
+  bool _notifInitiated = false;
 
   @override
   void initState() {
@@ -66,6 +68,24 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
     final homeState = ref.watch(homeStateProvider);
     final isNewCurrency = ref.watch(newCurrencyModeProvider);
     final loc = AppLocalizations.of(context)!;
+
+    // After the first successful price load (the user has received value),
+    // refresh the 7-day notification queue and — once — show the soft ask.
+    homeState.maybeWhen(
+      data: (_) {
+        if (!_notifInitiated) {
+          _notifInitiated = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            await NotificationService.instance.rescheduleIfNeeded(loc);
+            await Future.delayed(const Duration(milliseconds: 2500));
+            if (context.mounted) {
+              await NotificationService.instance.maybeShowSoftAsk(context);
+            }
+          });
+        }
+      },
+      orElse: () {},
+    );
 
     final hasHassakah = homeState.maybeWhen(
       data: (snapshot) => snapshot.currencies.any((c) => c.hassakah.buy > 0),
@@ -144,8 +164,7 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
             ],
             bottom: TabBar(
               controller: _tabController,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
+              isScrollable: false,
               labelColor: AppColors.primary,
               unselectedLabelColor: Colors.grey,
               indicatorColor: AppColors.primary,
@@ -685,7 +704,13 @@ class _CurrencyCard extends StatelessWidget {
         rate: rate,
         isNewCurrency: isNewCurrency,
       ),
-    );
+    ).then((_) {
+      // The calculator is a self-contained task — closing it is a natural
+      // transition point, which is exactly where AdMob recommends placing an
+      // interstitial. Cooldown + per-session cap are enforced inside the
+      // service, so this never spams.
+      AdsService().showInterstitialAd();
+    });
   }
 }
 
@@ -705,8 +730,7 @@ class _CalculatorSheet extends StatefulWidget {
 }
 
 class _CalculatorSheetState extends State<_CalculatorSheet> {
-  final TextEditingController _foreignCtrl = TextEditingController();
-  final TextEditingController _sypCtrl = TextEditingController();
+  String _inputValue = '';
   late double _rateVal;
   bool _useBuyRate = true;
   bool _isSwapped = false;
@@ -720,54 +744,24 @@ class _CalculatorSheetState extends State<_CalculatorSheet> {
   void _updateRate() {
     final divisor = widget.isNewCurrency ? 100.0 : 1.0;
     _rateVal = _useBuyRate ? (widget.rate.buy / divisor) : (widget.rate.sell / divisor);
-    _recalculate();
   }
 
-  void _recalculate() {
-    if (_foreignCtrl.text.isNotEmpty) {
-      _onForeignChanged(_foreignCtrl.text);
-    }
-  }
-
-  @override
-  void dispose() {
-    _foreignCtrl.dispose();
-    _sypCtrl.dispose();
-    super.dispose();
-  }
-
-  void _onForeignChanged(String val) {
-    final amount = double.tryParse(val);
-    if (amount != null) {
-      final syp = amount * _rateVal;
-      _sypCtrl.text = formatPrice(syp, widget.isNewCurrency);
-    } else {
-      _sypCtrl.clear();
-    }
-  }
-
-  void _onSypChanged(String val) {
-    final cleanVal = val.replaceAll(',', '');
-    final amount = double.tryParse(cleanVal);
-    if (amount != null && _rateVal > 0) {
-      final foreign = amount / _rateVal;
-      _foreignCtrl.text = foreign.toStringAsFixed(2);
-    } else {
-      _foreignCtrl.clear();
-    }
-  }
-
-  void _swapFields() {
+  void _onKeyPress(String key) {
     setState(() {
-      _isSwapped = !_isSwapped;
-      final temp = _foreignCtrl.text;
-      _foreignCtrl.text = _sypCtrl.text;
-      _sypCtrl.text = temp;
-      
-      if (_isSwapped) {
-        _onSypChanged(_sypCtrl.text);
+      if (key == 'C') {
+        _inputValue = '';
+      } else if (key == '⌫') {
+        if (_inputValue.isNotEmpty) {
+          _inputValue = _inputValue.substring(0, _inputValue.length - 1);
+        }
+      } else if (key == '.') {
+        if (!_inputValue.contains('.')) {
+          _inputValue = _inputValue.isEmpty ? '0.' : '$_inputValue.';
+        }
       } else {
-        _onForeignChanged(_foreignCtrl.text);
+        if (_inputValue.length < 12) {
+          _inputValue += key;
+        }
       }
     });
   }
@@ -777,51 +771,70 @@ class _CalculatorSheetState extends State<_CalculatorSheet> {
     final loc = AppLocalizations.of(context)!;
     final sypLabel = widget.isNewCurrency ? loc.newCurrency : 'SYP';
     
-    final foreignField = TextField(
-      controller: _foreignCtrl,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      onChanged: _isSwapped ? _onSypChanged : _onForeignChanged,
-      decoration: InputDecoration(
-        labelText: '${widget.currency.nameAr} (${widget.currency.code})',
-        prefixIcon: const Icon(Icons.money),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
+    final inputValParsed = double.tryParse(_inputValue) ?? 0.0;
     
-    final sypField = TextField(
-      controller: _sypCtrl,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      onChanged: _isSwapped ? _onForeignChanged : _onSypChanged,
-      decoration: InputDecoration(
-        labelText: sypLabel,
-        prefixIcon: const Icon(Icons.account_balance_wallet),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
+    final outputValue = _isSwapped 
+        ? (_rateVal > 0 ? inputValParsed / _rateVal : 0.0)
+        : inputValParsed * _rateVal;
 
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+    final locale = Localizations.localeOf(context).languageCode;
+    final currencyName = CurrencyUtils.getName(widget.currency.code, locale);
+
+    final inputTitle = _isSwapped ? sypLabel : '$currencyName (${widget.currency.code})';
+    final outputTitle = _isSwapped ? '$currencyName (${widget.currency.code})' : sypLabel;
+
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.85,
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surfaceHighlight,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        children: [
+          Container(
+            width: 40,
+            height: 4,
+            margin: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white24,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
+                const SizedBox(width: 48), // Spacer to balance close button
                 Text(
                   loc.calculator,
-                  style: Theme.of(context).textTheme.headlineMedium,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                 ),
+                IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white70),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                const SizedBox(height: 8),
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(_useBuyRate ? loc.buy : loc.sell),
+                    Text(
+                      _useBuyRate ? loc.buy : loc.sell,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                    const SizedBox(width: 12),
                     Switch(
                       value: _useBuyRate,
                       activeThumbColor: AppColors.success,
@@ -836,21 +849,148 @@ class _CalculatorSheetState extends State<_CalculatorSheet> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 16),
+                Card(
+                  color: AppColors.surface,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  elevation: 4,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              inputTitle,
+                              style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                            ),
+                            const Icon(Icons.arrow_downward, color: AppColors.primary, size: 18),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          formatInput(_inputValue),
+                          style: const TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8.0),
+                          child: Divider(color: Colors.white12, height: 1),
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              outputTitle,
+                              style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                            ),
+                            InkWell(
+                              onTap: () {
+                                setState(() {
+                                  _isSwapped = !_isSwapped;
+                                  _inputValue = '';
+                                });
+                              },
+                              borderRadius: BorderRadius.circular(20),
+                              child: Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withValues(alpha: 0.1),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.swap_vert, color: AppColors.primary, size: 20),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          formatPrice(outputValue, widget.isNewCurrency),
+                          style: const TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 24),
-            _isSwapped ? sypField : foreignField,
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: IconButton(
-                icon: const Icon(Icons.swap_vert, size: 32, color: AppColors.primary),
-                onPressed: _swapFields,
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                childAspectRatio: 1.8,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+              ),
+              itemCount: 12,
+              itemBuilder: (context, index) {
+                final keys = [
+                  '1', '2', '3',
+                  '4', '5', '6',
+                  '7', '8', '9',
+                  '.', '0', '⌫',
+                ];
+                final key = keys[index];
+                return ElevatedButton(
+                  onPressed: () => _onKeyPress(key),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: key == '⌫' ? AppColors.error.withValues(alpha: 0.15) : AppColors.surface,
+                    foregroundColor: key == '⌫' ? AppColors.error : Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    padding: EdgeInsets.zero,
+                    elevation: 1,
+                  ),
+                  child: key == '⌫'
+                      ? const Icon(Icons.backspace_outlined, size: 20)
+                      : Text(
+                          key,
+                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                        ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: ElevatedButton(
+                onPressed: () => _onKeyPress('C'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.surfaceHighlight,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  elevation: 1,
+                ),
+                child: Text(
+                  '${loc.cancel} / C',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                ),
               ),
             ),
-            _isSwapped ? foreignField : sypField,
-            const SizedBox(height: 24),
-          ],
-        ),
+          ),
+          const SizedBox(height: 12),
+        ],
       ),
     );
   }
