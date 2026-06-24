@@ -107,4 +107,49 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get about => 'حول';
+
+  @override
+  String get lastUpdated => 'آخر تحديث';
+
+  @override
+  String get gold24 => 'ذهب عيار 24';
+
+  @override
+  String get gold22 => 'ذهب عيار 22';
+
+  @override
+  String get gold21 => 'ذهب عيار 21';
+
+  @override
+  String get gold18 => 'ذهب عيار 18';
+
+  @override
+  String get contactDeveloper => 'تواصل مع المطور';
+
+  @override
+  String get feedbackSuccess => 'تم إرسال الملاحظات بنجاح!';
+
+  @override
+  String get feedbackError => 'فشل إرسال الملاحظات. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get feedbackTitle => 'إرسال الملاحظات';
+
+  @override
+  String get feedbackHint => 'اكتب تعليقاتك هنا...';
+
+  @override
+  String get submit => 'إرسال';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get chooseSubscription => 'اختر الاشتراك';
+
+  @override
+  String get monthly => 'شهري';
+
+  @override
+  String get yearly => 'سنوي';
 }

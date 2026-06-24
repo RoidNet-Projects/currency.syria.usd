@@ -107,4 +107,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get about => 'About';
+
+  @override
+  String get lastUpdated => 'Last Update';
+
+  @override
+  String get gold24 => 'Gold 24K';
+
+  @override
+  String get gold22 => 'Gold 22K';
+
+  @override
+  String get gold21 => 'Gold 21K';
+
+  @override
+  String get gold18 => 'Gold 18K';
+
+  @override
+  String get contactDeveloper => 'Contact Developer';
+
+  @override
+  String get feedbackSuccess => 'Feedback sent successfully!';
+
+  @override
+  String get feedbackError => 'Failed to send feedback. Please try again.';
+
+  @override
+  String get feedbackTitle => 'Submit Feedback';
+
+  @override
+  String get feedbackHint => 'Write your comments here...';
+
+  @override
+  String get submit => 'Submit';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get chooseSubscription => 'Choose Subscription';
+
+  @override
+  String get monthly => 'Monthly';
+
+  @override
+  String get yearly => 'Yearly';
 }

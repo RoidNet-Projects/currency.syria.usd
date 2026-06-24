@@ -12,11 +12,59 @@ class PremiumPage extends StatefulWidget {
 
 class _PremiumPageState extends State<PremiumPage> {
   final IapService _iapService = IapService();
+  bool _isHuawei = false;
 
   @override
   void initState() {
     super.initState();
     _iapService.init();
+    _checkHuawei();
+  }
+
+  void _checkHuawei() async {
+    final res = await _iapService.isHuaweiDevice();
+    if (mounted) {
+      setState(() {
+        _isHuawei = res;
+      });
+    }
+  }
+
+  void _showSubscriptionPicker(BuildContext context, AppLocalizations loc) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Text(loc.chooseSubscription, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)),
+            const SizedBox(height: 16),
+            ListTile(
+              leading: const Icon(Icons.calendar_month, color: AppColors.primary),
+              title: Text(loc.monthly, style: const TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.pop(context);
+                _iapService.buyProduct(IapService.removeAdsMonthly);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.calendar_today, color: AppColors.primary),
+              title: Text(loc.yearly, style: const TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.pop(context);
+                _iapService.buyProduct(IapService.removeAdsYearly);
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -49,38 +97,38 @@ class _PremiumPageState extends State<PremiumPage> {
             ),
             const SizedBox(height: 16),
             Text(
-              loc.premiumDesc,
+              _isHuawei ? 'This feature is not supported on Huawei devices.' : loc.premiumDesc,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             const SizedBox(height: 48),
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: ElevatedButton(
-                onPressed: () {
-                  // Connect to actual purchase flow
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+            if (!_isHuawei) ...[
+              SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: ElevatedButton(
+                  onPressed: () => _showSubscriptionPicker(context, loc),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.black87,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Text(
+                    loc.removeAds,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                 ),
-                child: Text(
-                  loc.removeAds,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            TextButton(
-              onPressed: () {
-                _iapService.restorePurchases();
-              },
-              child: Text(loc.restorePurchases),
-            ),
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: () {
+                  _iapService.restorePurchases();
+                },
+                child: Text(loc.restorePurchases),
+              ),
+            ],
           ],
         ),
       ),

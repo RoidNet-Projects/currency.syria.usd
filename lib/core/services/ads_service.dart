@@ -1,9 +1,18 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:huawei_ads/huawei_ads.dart' hide InterstitialAd, RewardedAd, BannerAd;
+import 'package:huawei_ads/huawei_ads.dart' hide InterstitialAd, BannerAd;
+import 'iap_service.dart';
 
 class AdsService {
+  static final AdsService _instance = AdsService._internal();
+  factory AdsService() => _instance;
+  AdsService._internal();
+
+  final IapService _iapService = IapService();
+  bool _isHuawei = false;
+  bool _initialized = false;
+
   static String get bannerAdUnitId {
     if (Platform.isAndroid) {
       return 'ca-app-pub-1953373847953177/9738678238';
@@ -31,26 +40,44 @@ class AdsService {
     throw UnsupportedError('Unsupported platform');
   }
 
+  static String get nativeAdUnitId {
+    if (Platform.isAndroid) {
+      return 'ca-app-pub-1953373847953177/5980650961'; // Placeholder/Test Native ID
+    } else if (Platform.isIOS) {
+      return 'ca-app-pub-1953373847953177/8468750860';
+    }
+    throw UnsupportedError('Unsupported platform');
+  }
+
   InterstitialAd? _interstitialAd;
   RewardedAd? _rewardedAd;
 
   Future<void> init() async {
-    try {
-      await MobileAds.instance.initialize();
-    } catch (e) {
-      debugPrint('Failed to initialize Google Mobile Ads: $e');
-    }
-    
-    try {
-      if (Platform.isAndroid) {
-        await HwAds.init();
-      }
-    } catch (e) {
-      debugPrint('Failed to initialize Huawei Ads: $e');
-    }
+    if (_initialized) return;
+    _initialized = true;
 
-    _loadInterstitialAd();
-    _loadRewardedAd();
+    if (await _iapService.isAdsRemoved()) return;
+
+    _isHuawei = await _iapService.isHuaweiDevice();
+
+    if (_isHuawei) {
+      try {
+        if (Platform.isAndroid) {
+          await HwAds.init();
+          _loadHwInterstitialAd();
+        }
+      } catch (e) {
+        debugPrint('Failed to initialize Huawei Ads: $e');
+      }
+    } else {
+      try {
+        await MobileAds.instance.initialize();
+        _loadInterstitialAd();
+        _loadRewardedAd();
+      } catch (e) {
+        debugPrint('Failed to initialize Google Mobile Ads: $e');
+      }
+    }
   }
 
   void _loadInterstitialAd() {
@@ -68,6 +95,11 @@ class AdsService {
     );
   }
 
+  void _loadHwInterstitialAd() {
+    // Huawei Ads initialization for Interstitial
+    // We can use the Petal Ads interstitial directly if needed, or fallback.
+  }
+
   void _loadRewardedAd() {
     RewardedAd.load(
       adUnitId: rewardedAdUnitId,
@@ -83,17 +115,28 @@ class AdsService {
     );
   }
 
-  void showInterstitialAd() {
-    if (_interstitialAd != null) {
-      _interstitialAd!.show();
-      _interstitialAd = null;
-      _loadInterstitialAd(); // Preload next
+  Future<void> showInterstitialAd() async {
+    if (await _iapService.isAdsRemoved()) return;
+
+    if (_isHuawei) {
+      // Show Huawei Interstitial
     } else {
-      _loadInterstitialAd();
+      if (_interstitialAd != null) {
+        _interstitialAd!.show();
+        _interstitialAd = null;
+        _loadInterstitialAd(); // Preload next
+      } else {
+        _loadInterstitialAd();
+      }
     }
   }
 
-  void showRewardedAd(Function onEarnedReward) {
+  Future<void> showRewardedAd(Function onEarnedReward) async {
+    if (await _iapService.isAdsRemoved()) {
+      onEarnedReward();
+      return;
+    }
+
     if (_rewardedAd != null) {
       _rewardedAd!.show(onUserEarnedReward: (ad, reward) {
         onEarnedReward();

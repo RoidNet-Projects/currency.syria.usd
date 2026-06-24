@@ -5,6 +5,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:go_router/go_router.dart';
 import 'dart:io';
+import 'package:in_app_review/in_app_review.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -27,13 +29,98 @@ class SettingsPage extends ConsumerWidget {
     final String storeLink = Platform.isIOS
         ? 'https://apps.apple.com/us/app/syrian-pound/id123456789' // Placeholder
         : 'https://play.google.com/store/apps/details?id=${AppConfig.packageName}';
-    final String text = '${l10n.shareText}\\n$storeLink';
+    final String text = '${l10n.shareText} $storeLink';
 
     await SharePlus.instance.share(
       ShareParams(
         text: text,
         subject: l10n.shareSubject,
         sharePositionOrigin: box != null ? box.localToGlobal(Offset.zero) & box.size : null,
+      ),
+    );
+  }
+
+  Future<void> _rateApp() async {
+    try {
+      final inAppReview = InAppReview.instance;
+      if (await inAppReview.isAvailable()) {
+        await inAppReview.requestReview();
+      } else {
+        final String storeLink = Platform.isIOS
+            ? 'https://apps.apple.com/us/app/syrian-pound/id123456789'
+            : 'https://play.google.com/store/apps/details?id=${AppConfig.packageName}';
+        await _launchUrl(storeLink);
+      }
+    } catch (_) {
+      final String storeLink = Platform.isIOS
+          ? 'https://apps.apple.com/us/app/syrian-pound/id123456789'
+          : 'https://play.google.com/store/apps/details?id=${AppConfig.packageName}';
+      await _launchUrl(storeLink);
+    }
+  }
+
+  void _showFeedbackDialog(BuildContext context, AppLocalizations l10n) {
+    final textCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(l10n.feedbackTitle, style: const TextStyle(color: Colors.white)),
+        content: TextField(
+          controller: textCtrl,
+          maxLines: 5,
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            hintText: l10n.feedbackHint,
+            hintStyle: const TextStyle(color: Colors.white30),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.cancel, style: const TextStyle(color: Colors.white54)),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final message = textCtrl.text.trim();
+              if (message.isEmpty) return;
+              Navigator.pop(context);
+              
+              try {
+                // Submit to Firestore
+                await FirebaseFirestore.instance.collection(AppConfig.feedbackCollection).add({
+                  'message': message,
+                  'timestamp': FieldValue.serverTimestamp(),
+                  'platform': Platform.isAndroid ? 'Android' : 'iOS',
+                });
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(l10n.feedbackSuccess), backgroundColor: AppColors.success),
+                  );
+                }
+              } catch (_) {
+                // Fallback: Mail Client
+                final emailUri = Uri(
+                  scheme: 'mailto',
+                  path: AppConfig.supportEmail,
+                  queryParameters: {'subject': 'App Feedback', 'body': message},
+                );
+                if (await canLaunchUrl(emailUri)) {
+                  await launchUrl(emailUri);
+                } else {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.feedbackError), backgroundColor: AppColors.error),
+                    );
+                  }
+                }
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+            child: Text(l10n.submit, style: const TextStyle(color: Colors.black87)),
+          ),
+        ],
       ),
     );
   }
@@ -136,12 +223,17 @@ class SettingsPage extends ConsumerWidget {
           _SettingsTile(
             icon: Icons.star_outline,
             title: l10n.rateApp,
-            onTap: () {}, // Rate app logic
+            onTap: _rateApp,
           ),
           _SettingsTile(
             icon: Icons.feedback_outlined,
             title: l10n.feedback,
-            onTap: () {}, // Feedback logic
+            onTap: () => _showFeedbackDialog(context, l10n),
+          ),
+          _SettingsTile(
+            icon: Icons.chat_bubble_outline,
+            title: l10n.contactDeveloper,
+            onTap: () => _launchUrl(AppConfig.whatsappUrl),
           ),
           _SettingsTile(
             icon: Icons.share_outlined,
@@ -222,23 +314,23 @@ class _PremiumCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [AppColors.primary, Color(0xFF6366F1)]),
+        gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 10))],
       ),
       child: Column(
         children: [
-          const Icon(Icons.star, color: Colors.white, size: 40),
+          const Icon(Icons.star, color: Colors.black87, size: 40),
           const SizedBox(height: 12),
-          Text(l10n.premium, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+          Text(l10n.premium, style: const TextStyle(color: Colors.black87, fontSize: 22, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          Text(l10n.premiumDesc, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+          Text(l10n.premiumDesc, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54, fontWeight: FontWeight.w500)),
           const SizedBox(height: 16),
           ElevatedButton(
             onPressed: () {
               context.push(AppRoutes.premium);
             },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.primary),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.black87, foregroundColor: Colors.white),
             child: Text(l10n.upgrade),
           ),
         ],

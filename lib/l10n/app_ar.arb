@@ -32,5 +32,20 @@
   "system": "النظام",
   "notifications": "الإشعارات",
   "general": "عام",
-  "about": "حول"
+  "about": "حول",
+  "lastUpdated": "آخر تحديث",
+  "gold24": "ذهب عيار 24",
+  "gold22": "ذهب عيار 22",
+  "gold21": "ذهب عيار 21",
+  "gold18": "ذهب عيار 18",
+  "contactDeveloper": "تواصل مع المطور",
+  "feedbackSuccess": "تم إرسال الملاحظات بنجاح!",
+  "feedbackError": "فشل إرسال الملاحظات. يرجى المحاولة مرة أخرى.",
+  "feedbackTitle": "إرسال الملاحظات",
+  "feedbackHint": "اكتب تعليقاتك هنا...",
+  "submit": "إرسال",
+  "cancel": "إلغاء",
+  "chooseSubscription": "اختر الاشتراك",
+  "monthly": "شهري",
+  "yearly": "سنوي"
 }

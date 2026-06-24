@@ -295,6 +295,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'About'**
   String get about;
+
+  /// No description provided for @lastUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Update'**
+  String get lastUpdated;
+
+  /// No description provided for @gold24.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold 24K'**
+  String get gold24;
+
+  /// No description provided for @gold22.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold 22K'**
+  String get gold22;
+
+  /// No description provided for @gold21.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold 21K'**
+  String get gold21;
+
+  /// No description provided for @gold18.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold 18K'**
+  String get gold18;
+
+  /// No description provided for @contactDeveloper.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Developer'**
+  String get contactDeveloper;
+
+  /// No description provided for @feedbackSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback sent successfully!'**
+  String get feedbackSuccess;
+
+  /// No description provided for @feedbackError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to send feedback. Please try again.'**
+  String get feedbackError;
+
+  /// No description provided for @feedbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Feedback'**
+  String get feedbackTitle;
+
+  /// No description provided for @feedbackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your comments here...'**
+  String get feedbackHint;
+
+  /// No description provided for @submit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get submit;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @chooseSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Subscription'**
+  String get chooseSubscription;
+
+  /// No description provided for @monthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get monthly;
+
+  /// No description provided for @yearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get yearly;
 }
 
 class _AppLocalizationsDelegate

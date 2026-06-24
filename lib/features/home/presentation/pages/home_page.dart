@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/widgets/double_back_to_close.dart';
 import '../../../../core/config/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -10,12 +11,49 @@ import '../../domain/models/gold.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/widgets/banner_ad_widget.dart';
+import '../../../../core/widgets/native_ad_widget.dart';
+import '../../../../core/providers/connection_provider.dart';
+import '../../../../core/services/ads_service.dart';
+import '../../domain/models/currency_utils.dart';
 
-class HomePage extends ConsumerWidget {
+String formatPrice(double price, bool isNewCurrency) {
+  final format = NumberFormat(isNewCurrency ? '#,##0.00' : '#,##0');
+  return format.format(price);
+}
+
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  int _activeTabIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 4, vsync: this);
+    _tabController.addListener(() {
+      if (_tabController.indexIsChanging) return;
+      setState(() {
+        _activeTabIndex = _tabController.index;
+      });
+      // Show interstitial ad on section change for best practices
+      AdsService().showInterstitialAd();
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final homeState = ref.watch(homeStateProvider);
     final isNewCurrency = ref.watch(newCurrencyModeProvider);
     final loc = AppLocalizations.of(context)!;
@@ -35,7 +73,9 @@ class HomePage extends ConsumerWidget {
               ),
             ],
             bottom: TabBar(
+              controller: _tabController,
               isScrollable: true,
+              tabAlignment: TabAlignment.start,
               labelColor: AppColors.primary,
               unselectedLabelColor: Colors.grey,
               indicatorColor: AppColors.primary,
@@ -49,28 +89,31 @@ class HomePage extends ConsumerWidget {
           ),
           body: Column(
             children: [
-              _buildModeToggle(context, ref, isNewCurrency),
+              // Show combined header toggle only on non-converter tabs
+              if (_activeTabIndex != 3)
+                homeState.maybeWhen(
+                  data: (snapshot) => _buildHeaderRow(context, isNewCurrency, snapshot.lastUpdated),
+                  orElse: () => const SizedBox.shrink(),
+                ),
               Expanded(
                 child: homeState.when(
                   data: (snapshot) {
                     return TabBarView(
+                      controller: _tabController,
                       children: [
                         _CurrenciesList(
                           currencies: snapshot.currencies,
                           isNewCurrency: isNewCurrency,
                           isDamascus: true,
-                          lastUpdated: snapshot.lastUpdated,
                         ),
                         _CurrenciesList(
                           currencies: snapshot.currencies,
                           isNewCurrency: isNewCurrency,
                           isDamascus: false,
-                          lastUpdated: snapshot.lastUpdated,
                         ),
                         _GoldList(
                           gold: snapshot.gold,
                           isNewCurrency: isNewCurrency,
-                          lastUpdated: snapshot.lastUpdated,
                         ),
                         const _OldNewCurrencyConverter(),
                       ],
@@ -88,22 +131,58 @@ class HomePage extends ConsumerWidget {
     );
   }
 
-  Widget _buildModeToggle(BuildContext context, WidgetRef ref, bool isNewCurrency) {
+  Widget _buildHeaderRow(BuildContext context, bool isNewCurrency, DateTime lastUpdated) {
+    final isOnline = ref.watch(connectionStatusProvider);
+    final loc = AppLocalizations.of(context)!;
+    final formattedTime = DateFormat('yyyy-MM-dd HH:mm:ss').format(lastUpdated);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            AppLocalizations.of(context)!.newCurrency,
-            style: Theme.of(context).textTheme.titleMedium,
+          Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isOnline ? AppColors.success : AppColors.textSecondary,
+                ),
+              ).animate(
+                onPlay: (controller) => controller.repeat(reverse: true),
+              ).scale(
+                begin: const Offset(0.8, 0.8),
+                end: const Offset(1.3, 1.3),
+                duration: 1000.ms,
+                curve: Curves.easeInOut,
+              ).fadeIn(duration: 1000.ms),
+              const SizedBox(width: 8),
+              Text(
+                '${loc.lastUpdated}: $formattedTime',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+              ),
+            ],
           ),
-          Switch(
-            value: isNewCurrency,
-            activeThumbColor: AppColors.primary,
-            onChanged: (val) {
-              ref.read(newCurrencyModeProvider.notifier).state = val;
-            },
+          Row(
+            children: [
+              Text(
+                loc.newCurrency,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Switch(
+                value: isNewCurrency,
+                activeThumbColor: AppColors.primary,
+                onChanged: (val) {
+                  ref.read(newCurrencyModeProvider.notifier).state = val;
+                },
+              ),
+            ],
           ),
         ],
       ),
@@ -115,13 +194,11 @@ class _CurrenciesList extends StatelessWidget {
   final List<Currency> currencies;
   final bool isNewCurrency;
   final bool isDamascus;
-  final DateTime lastUpdated;
 
   const _CurrenciesList({
     required this.currencies,
     required this.isNewCurrency,
     required this.isDamascus,
-    required this.lastUpdated,
   });
 
   @override
@@ -129,21 +206,19 @@ class _CurrenciesList extends StatelessWidget {
     if (currencies.isEmpty) {
       return const Center(child: Text('No currencies available.'));
     }
+
+    final hasNativeAd = currencies.length > 3;
+    final itemsCount = currencies.length + (hasNativeAd ? 1 : 0);
+
     return ListView.builder(
       padding: const EdgeInsets.all(16),
-      itemCount: currencies.length + 1,
+      itemCount: itemsCount,
       itemBuilder: (context, index) {
-        if (index == 0) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16.0),
-            child: Text(
-              'آخر تحديث: ${lastUpdated.toString().split('.')[0]}',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-            ),
-          );
+        if (hasNativeAd && index == 3) {
+          return const NativeAdWidget();
         }
-        final currency = currencies[index - 1];
+        final currencyIndex = (hasNativeAd && index > 3) ? index - 1 : index;
+        final currency = currencies[currencyIndex];
         return RepaintBoundary(
           child: _CurrencyCard(
             currency: currency,
@@ -159,31 +234,24 @@ class _CurrenciesList extends StatelessWidget {
 class _GoldList extends StatelessWidget {
   final Gold gold;
   final bool isNewCurrency;
-  final DateTime lastUpdated;
 
   const _GoldList({
     required this.gold,
     required this.isNewCurrency,
-    required this.lastUpdated,
   });
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16.0),
-          child: Text(
-            'آخر تحديث: ${lastUpdated.toString().split('.')[0]}',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-          ),
-        ),
-        _GoldCard(title: 'ذهب عيار 24', price: gold.k24, isNewCurrency: isNewCurrency),
-        _GoldCard(title: 'ذهب عيار 22', price: gold.k22, isNewCurrency: isNewCurrency),
-        _GoldCard(title: 'ذهب عيار 21', price: gold.k21, isNewCurrency: isNewCurrency),
-        _GoldCard(title: 'ذهب عيار 18', price: gold.k18, isNewCurrency: isNewCurrency),
+        _GoldCard(title: loc.gold24, price: gold.k24, isNewCurrency: isNewCurrency),
+        _GoldCard(title: loc.gold22, price: gold.k22, isNewCurrency: isNewCurrency),
+        _GoldCard(title: loc.gold21, price: gold.k21, isNewCurrency: isNewCurrency),
+        _GoldCard(title: loc.gold18, price: gold.k18, isNewCurrency: isNewCurrency),
+        const SizedBox(height: 16),
+        const NativeAdWidget(),
       ],
     );
   }
@@ -244,7 +312,7 @@ class _GoldCard extends StatelessWidget {
                     Icon(directionIcon, color: directionColor, size: 16),
                     const SizedBox(width: 4),
                     Text(
-                      buy.toStringAsFixed(isNewCurrency ? 2 : 0),
+                      formatPrice(buy, isNewCurrency),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         color: directionColor,
                         fontWeight: FontWeight.bold,
@@ -254,7 +322,7 @@ class _GoldCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${AppLocalizations.of(context)!.sell}: ${sell.toStringAsFixed(isNewCurrency ? 2 : 0)}',
+                  '${AppLocalizations.of(context)!.sell}: ${formatPrice(sell, isNewCurrency)}',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -299,6 +367,9 @@ class _CurrencyCard extends StatelessWidget {
       directionIcon = Icons.remove;
     }
 
+    final locale = Localizations.localeOf(context).languageCode;
+    final currencyName = CurrencyUtils.getName(currency.code, locale);
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
@@ -307,101 +378,104 @@ class _CurrencyCard extends StatelessWidget {
           _showCalculatorBottomSheet(context, currency, rate, isNewCurrency);
         },
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Large Flag and Name
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white24, width: 2),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      currency.flag,
-                      style: const TextStyle(fontSize: 40),
-                    ),
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 80,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        currency.flag,
+                        style: const TextStyle(fontSize: 52),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        currencyName,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    currency.nameAr,
-                    style: Theme.of(context).textTheme.titleSmall,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-              const SizedBox(width: 24),
-              // Buy and Sell Prices vertically separated
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Buy Row
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${AppLocalizations.of(context)!.buy}',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: Colors.white70,
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            Icon(directionIcon, color: directionColor, size: 20),
-                            const SizedBox(width: 8),
-                            Text(
-                              buy.toStringAsFixed(isNewCurrency ? 2 : 0),
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 22,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8.0),
-                      child: Divider(height: 1, color: Colors.white12),
-                    ),
-                    // Sell Row
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${AppLocalizations.of(context)!.sell}',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: Colors.white70,
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            Icon(directionIcon, color: directionColor, size: 20),
-                            const SizedBox(width: 8),
-                            Text(
-                              sell.toStringAsFixed(isNewCurrency ? 2 : 0),
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 22,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ],
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                const VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: Colors.white24,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            AppLocalizations.of(context)!.buy,
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              color: Colors.white70,
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              Icon(directionIcon, color: directionColor, size: 20),
+                              const SizedBox(width: 8),
+                              Text(
+                                formatPrice(buy, isNewCurrency),
+                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 20,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 6.0),
+                        child: Divider(height: 1, color: Colors.white12),
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            AppLocalizations.of(context)!.sell,
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              color: Colors.white70,
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              Icon(directionIcon, color: directionColor, size: 20),
+                              const SizedBox(width: 8),
+                              Text(
+                                formatPrice(sell, isNewCurrency),
+                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 20,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -442,7 +516,7 @@ class _CalculatorSheetState extends State<_CalculatorSheet> {
   final TextEditingController _sypCtrl = TextEditingController();
   late double _rateVal;
   bool _useBuyRate = true;
-  bool _isSwapped = false; // To handle UI swapping
+  bool _isSwapped = false;
 
   @override
   void initState() {
@@ -473,14 +547,15 @@ class _CalculatorSheetState extends State<_CalculatorSheet> {
     final amount = double.tryParse(val);
     if (amount != null) {
       final syp = amount * _rateVal;
-      _sypCtrl.text = syp.toStringAsFixed(widget.isNewCurrency ? 2 : 0);
+      _sypCtrl.text = formatPrice(syp, widget.isNewCurrency);
     } else {
       _sypCtrl.clear();
     }
   }
 
   void _onSypChanged(String val) {
-    final amount = double.tryParse(val);
+    final cleanVal = val.replaceAll(',', '');
+    final amount = double.tryParse(cleanVal);
     if (amount != null && _rateVal > 0) {
       final foreign = amount / _rateVal;
       _foreignCtrl.text = foreign.toStringAsFixed(2);
@@ -496,7 +571,6 @@ class _CalculatorSheetState extends State<_CalculatorSheet> {
       _foreignCtrl.text = _sypCtrl.text;
       _sypCtrl.text = temp;
       
-      // We need to re-trigger calculation based on the new top field
       if (_isSwapped) {
         _onSypChanged(_sypCtrl.text);
       } else {
@@ -557,9 +631,9 @@ class _CalculatorSheetState extends State<_CalculatorSheet> {
                     Text(_useBuyRate ? loc.buy : loc.sell),
                     Switch(
                       value: _useBuyRate,
-                      activeColor: AppColors.success,
+                      activeThumbColor: AppColors.success,
                       inactiveThumbColor: AppColors.error,
-                      inactiveTrackColor: AppColors.error.withOpacity(0.5),
+                      inactiveTrackColor: AppColors.error.withValues(alpha: 0.5),
                       onChanged: (val) {
                         setState(() {
                           _useBuyRate = val;
@@ -603,16 +677,17 @@ class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
   void _onOldChanged(String val) {
     final oldAmount = double.tryParse(val);
     if (oldAmount != null) {
-      _newCtrl.text = (oldAmount / 100).toStringAsFixed(2);
+      _newCtrl.text = formatPrice(oldAmount / 100, true);
     } else {
       _newCtrl.clear();
     }
   }
 
   void _onNewChanged(String val) {
-    final newAmount = double.tryParse(val);
+    final cleanVal = val.replaceAll(',', '');
+    final newAmount = double.tryParse(cleanVal);
     if (newAmount != null) {
-      _oldCtrl.text = (newAmount * 100).toStringAsFixed(0);
+      _oldCtrl.text = formatPrice(newAmount * 100, false);
     } else {
       _oldCtrl.clear();
     }
@@ -630,10 +705,15 @@ class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
     final loc = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.all(24.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: ListView(
         children: [
-          Icon(Icons.autorenew, size: 64, color: AppColors.primary),
+          const SizedBox(height: 16),
+          const Center(
+            child: Text(
+              '🇸🇾',
+              style: TextStyle(fontSize: 80),
+            ),
+          ),
           const SizedBox(height: 32),
           TextField(
             controller: _oldCtrl,
@@ -660,9 +740,9 @@ class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
             ),
           ),
           const SizedBox(height: 48),
+          const NativeAdWidget(),
         ],
       ),
     );
   }
 }
-

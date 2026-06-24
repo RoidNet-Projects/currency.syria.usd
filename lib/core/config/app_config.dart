@@ -1,7 +1,7 @@
 class AppConfig {
   static const String appNameEn = 'Syrian pound';
   static const String appNameAr = 'الليرة السورية';
-  static const String packageName = 'currency.syria.usd';
+  static const String packageName = 'com.roidnet.currency.syria.usd';
 
   static String get packageSuffix => packageName.replaceFirst('com.roidnet.', '');
 

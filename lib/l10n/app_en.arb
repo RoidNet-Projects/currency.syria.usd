@@ -32,5 +32,20 @@
   "system": "System",
   "notifications": "Notifications",
   "general": "General",
-  "about": "About"
+  "about": "About",
+  "lastUpdated": "Last Update",
+  "gold24": "Gold 24K",
+  "gold22": "Gold 22K",
+  "gold21": "Gold 21K",
+  "gold18": "Gold 18K",
+  "contactDeveloper": "Contact Developer",
+  "feedbackSuccess": "Feedback sent successfully!",
+  "feedbackError": "Failed to send feedback. Please try again.",
+  "feedbackTitle": "Submit Feedback",
+  "feedbackHint": "Write your comments here...",
+  "submit": "Submit",
+  "cancel": "Cancel",
+  "chooseSubscription": "Choose Subscription",
+  "monthly": "Monthly",
+  "yearly": "Yearly"
 }
