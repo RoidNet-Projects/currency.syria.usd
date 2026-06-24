@@ -26,12 +26,27 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
       size: AdSize.banner,
       listener: BannerAdListener(
         onAdLoaded: (ad) {
-          setState(() {
-            _isLoaded = true;
-          });
+          if (mounted) {
+            setState(() {
+              _isLoaded = true;
+            });
+          }
         },
         onAdFailedToLoad: (ad, error) {
+          debugPrint('BannerAd failed to load: $error');
           ad.dispose();
+          _bannerAd = null;
+          if (mounted) {
+            setState(() {
+              _isLoaded = false;
+            });
+            // Auto-retry loading after 15 seconds to recover from temporary errors/no-fills
+            Future.delayed(const Duration(seconds: 15), () {
+              if (mounted) {
+                _loadBannerAd();
+              }
+            });
+          }
         },
       ),
     )..load();

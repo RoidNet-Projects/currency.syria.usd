@@ -124,6 +124,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get gold18 => 'ذهب عيار 18';
 
   @override
+  String get gold14 => 'ذهب عيار 14';
+
+  @override
   String get contactDeveloper => 'تواصل مع المطور';
 
   @override
@@ -164,4 +167,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get rateAppNo => 'اقتراحات';
+
+  @override
+  String get crypto => 'العملات الرقمية';
 }

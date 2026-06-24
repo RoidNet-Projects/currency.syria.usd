@@ -34,12 +34,15 @@ class Gold {
   final GoldPrice k18;
   @HiveField(3)
   final GoldPrice k24;
+  @HiveField(4)
+  final GoldPrice k14;
 
   Gold({
     required this.k21,
     required this.k22,
     required this.k18,
     required this.k24,
+    required this.k14,
   });
 
   factory Gold.fromJson(Map<String, dynamic> json) {
@@ -48,6 +51,7 @@ class Gold {
       k22: GoldPrice.fromJson(json['22k'] as Map<String, dynamic>? ?? {}),
       k18: GoldPrice.fromJson(json['18k'] as Map<String, dynamic>? ?? {}),
       k24: GoldPrice.fromJson(json['24k'] as Map<String, dynamic>? ?? {}),
+      k14: GoldPrice.fromJson(json['14k'] as Map<String, dynamic>? ?? {}),
     );
   }
 
@@ -57,6 +61,7 @@ class Gold {
       '22k': k22.toJson(),
       '18k': k18.toJson(),
       '24k': k24.toJson(),
+      '14k': k14.toJson(),
     };
   }
 }

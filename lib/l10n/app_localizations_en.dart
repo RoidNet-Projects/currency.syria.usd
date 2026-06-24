@@ -124,6 +124,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gold18 => 'Gold 18K';
 
   @override
+  String get gold14 => 'Gold 14K';
+
+  @override
   String get contactDeveloper => 'Contact Developer';
 
   @override
@@ -164,4 +167,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rateAppNo => 'Suggestions';
+
+  @override
+  String get crypto => 'Cryptocurrencies';
 }

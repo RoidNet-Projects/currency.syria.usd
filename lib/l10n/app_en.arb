@@ -38,6 +38,7 @@
   "gold22": "Gold 22K",
   "gold21": "Gold 21K",
   "gold18": "Gold 18K",
+  "gold14": "Gold 14K",
   "contactDeveloper": "Contact Developer",
   "feedbackSuccess": "Feedback sent successfully!",
   "feedbackError": "Failed to send feedback. Please try again.",
@@ -51,5 +52,6 @@
   "whatsappContact": "WhatsApp Contact",
   "rateAppQuestion": "Do you like the app and want to rate it?",
   "rateAppYes": "Yes, I like it",
-  "rateAppNo": "Suggestions"
+  "rateAppNo": "Suggestions",
+  "crypto": "Cryptocurrencies"
 }

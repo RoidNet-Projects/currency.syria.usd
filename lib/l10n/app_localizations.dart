@@ -326,6 +326,12 @@ abstract class AppLocalizations {
   /// **'Gold 18K'**
   String get gold18;
 
+  /// No description provided for @gold14.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold 14K'**
+  String get gold14;
+
   /// No description provided for @contactDeveloper.
   ///
   /// In en, this message translates to:
@@ -409,6 +415,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'I have suggestions'**
   String get rateAppNo;
+
+  /// No description provided for @crypto.
+  ///
+  /// In en, this message translates to:
+  /// **'Cryptocurrencies'**
+  String get crypto;
 }
 
 class _AppLocalizationsDelegate

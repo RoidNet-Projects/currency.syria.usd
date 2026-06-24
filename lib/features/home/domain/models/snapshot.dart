@@ -73,6 +73,7 @@ class Snapshot {
         k22: GoldPrice.fromJson(goldMap['22k:damascus'] as Map<String, dynamic>? ?? {}),
         k18: GoldPrice.fromJson(goldMap['18k:damascus'] as Map<String, dynamic>? ?? {}),
         k24: GoldPrice.fromJson(goldMap['24k:damascus'] as Map<String, dynamic>? ?? {}),
+        k14: GoldPrice.fromJson(goldMap['14k:damascus'] as Map<String, dynamic>? ?? {}),
       ),
       lastUpdated: DateTime.now(),
     );

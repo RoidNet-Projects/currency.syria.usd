@@ -2,7 +2,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:huawei_ads/huawei_ads.dart' hide InterstitialAd, BannerAd;
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'iap_service.dart';
+import '../config/app_config.dart';
 
 class AdsService {
   static final AdsService _instance = AdsService._internal();
@@ -14,7 +16,7 @@ class AdsService {
   bool _initialized = false;
 
   static String get bannerAdUnitId {
-    if (kDebugMode) {
+    if (kDebugMode || AppConfig.forceTestAds) {
       return Platform.isAndroid
           ? 'ca-app-pub-3940256099942544/6300978111'
           : 'ca-app-pub-3940256099942544/2934735716';
@@ -28,7 +30,7 @@ class AdsService {
   }
 
   static String get interstitialAdUnitId {
-    if (kDebugMode) {
+    if (kDebugMode || AppConfig.forceTestAds) {
       return Platform.isAndroid
           ? 'ca-app-pub-3940256099942544/1033173712'
           : 'ca-app-pub-3940256099942544/4411468910';
@@ -42,7 +44,7 @@ class AdsService {
   }
 
   static String get rewardedAdUnitId {
-    if (kDebugMode) {
+    if (kDebugMode || AppConfig.forceTestAds) {
       return Platform.isAndroid
           ? 'ca-app-pub-3940256099942544/5224354917'
           : 'ca-app-pub-3940256099942544/1712485313';
@@ -56,7 +58,7 @@ class AdsService {
   }
 
   static String get nativeAdUnitId {
-    if (kDebugMode) {
+    if (kDebugMode || AppConfig.forceTestAds) {
       return Platform.isAndroid
           ? 'ca-app-pub-3940256099942544/2247696110'
           : 'ca-app-pub-3940256099942544/3986694573';
@@ -98,6 +100,19 @@ class AdsService {
         debugPrint('Failed to initialize Google Mobile Ads: $e');
       }
     }
+
+    // Monitor connectivity changes to reload ads if offline when app started
+    Connectivity().onConnectivityChanged.listen((results) {
+      final hasConnection = results.any((result) => result != ConnectivityResult.none);
+      if (hasConnection && !_isHuawei) {
+        if (_interstitialAd == null) {
+          _loadInterstitialAd();
+        }
+        if (_rewardedAd == null) {
+          _loadRewardedAd();
+        }
+      }
+    });
   }
 
   void _loadInterstitialAd() {

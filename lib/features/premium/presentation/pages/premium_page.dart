@@ -61,11 +61,15 @@ class _PremiumPageState extends State<PremiumPage> {
 
     final String monthlyLabel = monthlyProd != null 
         ? '${loc.monthly} (${monthlyProd.price})' 
-        : '${loc.monthly} (\$0.99)';
+        : loc.monthly;
 
     final String yearlyLabel = yearlyProd != null 
         ? '${loc.yearly} (${yearlyProd.price})' 
-        : '${loc.yearly} (\$9.99)';
+        : loc.yearly;
+
+    final isAr = loc.localeName == 'ar';
+    final fallbackMonthlyDesc = isAr ? 'إزالة الإعلانات شهرياً' : 'Remove Ads Monthly';
+    final fallbackYearlyDesc = isAr ? 'إزالة الإعلانات سنوياً' : 'Remove Ads Yearly';
 
     showModalBottomSheet(
       context: context,
@@ -84,7 +88,7 @@ class _PremiumPageState extends State<PremiumPage> {
               leading: const Icon(Icons.calendar_month, color: AppColors.primary),
               title: Text(monthlyLabel, style: const TextStyle(color: Colors.white)),
               subtitle: Text(
-                monthlyProd != null ? monthlyProd.description : 'إزالة الإعلانات شهرياً / Remove Ads Monthly',
+                monthlyProd != null ? monthlyProd.description : fallbackMonthlyDesc,
                 style: const TextStyle(color: Colors.white60, fontSize: 12),
               ),
               onTap: () {
@@ -96,7 +100,7 @@ class _PremiumPageState extends State<PremiumPage> {
               leading: const Icon(Icons.calendar_today, color: AppColors.primary),
               title: Text(yearlyLabel, style: const TextStyle(color: Colors.white)),
               subtitle: Text(
-                yearlyProd != null ? yearlyProd.description : 'إزالة الإعلانات سنوياً / Remove Ads Yearly',
+                yearlyProd != null ? yearlyProd.description : fallbackYearlyDesc,
                 style: const TextStyle(color: Colors.white60, fontSize: 12),
               ),
               onTap: () {

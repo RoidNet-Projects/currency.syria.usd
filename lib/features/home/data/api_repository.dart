@@ -2,12 +2,32 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import '../domain/models/snapshot.dart';
+import '../domain/models/crypto.dart';
 import '../../../core/config/app_config.dart';
 
 class ApiRepository {
   final Dio _dio;
 
   ApiRepository() : _dio = Dio();
+
+  Future<List<CryptoCoin>> fetchCryptoCoins() async {
+    try {
+      final response = await _dio.get(
+        'https://api.binance.com/api/v3/ticker/24hr',
+        queryParameters: {
+          'symbols': '["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT","XRPUSDT","ADAUSDT"]',
+        },
+      );
+      if (response.statusCode == 200) {
+        final List<dynamic> data = response.data as List<dynamic>;
+        return data.map((json) => CryptoCoin.fromJson(json as Map<String, dynamic>)).toList();
+      } else {
+        throw Exception('Failed to load crypto prices');
+      }
+    } catch (e) {
+      throw Exception('Error fetching crypto prices: $e');
+    }
+  }
 
   Future<Snapshot> fetchSnapshot() async {
     try {

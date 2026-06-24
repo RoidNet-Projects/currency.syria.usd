@@ -85,6 +85,7 @@ class GoldAdapter extends TypeAdapter<Gold> {
       k22: reader.read(),
       k18: reader.read(),
       k24: reader.read(),
+      k14: reader.read(),
     );
   }
 
@@ -94,6 +95,7 @@ class GoldAdapter extends TypeAdapter<Gold> {
     writer.write(obj.k22);
     writer.write(obj.k18);
     writer.write(obj.k24);
+    writer.write(obj.k14);
   }
 }
 

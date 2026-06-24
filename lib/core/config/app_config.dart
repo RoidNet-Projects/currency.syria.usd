@@ -11,6 +11,7 @@ class AppConfig {
 
   static const bool supportsHuawei = true;
   static const bool isReligiousApp = false;
+  static const bool forceTestAds = false; // Set to false before publishing to Google Play/App Store
 
   static const String feedbackCollection = 'feedback';
 
