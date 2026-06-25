@@ -371,15 +371,20 @@ class _NotificationsSectionState extends State<_NotificationsSection> {
 
   Future<void> _onToggle(bool val) async {
     final l = AppLocalizations.of(context)!;
+    
+    // التحديث البصري الفوري لتجنب ارتداد الزر (Optimistic UI update)
+    setState(() => _enabled = val);
+    
     if (val) {
       final ok = await NotificationService.instance.enableFromUser(l, _frequency);
       if (!mounted) return;
-      setState(() => _enabled = ok);
+      if (!ok) {
+        // التراجع في حال رفض الصلاحية
+        setState(() => _enabled = false);
+      }
       _toast(ok ? l.notifGrantedMsg : l.notifDeniedMsg);
     } else {
       await NotificationService.instance.disable();
-      if (!mounted) return;
-      setState(() => _enabled = false);
     }
   }
 

@@ -98,7 +98,8 @@ class NotificationService {
         final r = await _plugin
             .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
             ?.requestNotificationsPermission();
-        return r ?? false;
+        // On Android 12 and below, this returns null (no permission required), so we assume true.
+        return r ?? true;
       }
     } catch (_) {}
     return false;
