@@ -28,7 +28,7 @@ on:
           - apk
           - both
       send_telegram:
-        description: '📱 Send app-armeabi-v7a-release.apk to Telegram (user account, up to 2GB)'
+        description: '📱 Send apk to Telegram'
         required: false
         default: false
         type: boolean

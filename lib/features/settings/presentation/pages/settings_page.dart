@@ -133,7 +133,7 @@ class SettingsPage extends ConsumerWidget {
                 });
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(l10n.feedbackSuccess), backgroundColor: AppColors.success),
+                    SnackBar(content: Text(l10n.feedbackSuccess)),
                   );
                 }
               } catch (_) {
@@ -148,7 +148,7 @@ class SettingsPage extends ConsumerWidget {
                 } else {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l10n.feedbackError), backgroundColor: AppColors.error),
+                      SnackBar(content: Text(l10n.feedbackError)),
                     );
                   }
                 }

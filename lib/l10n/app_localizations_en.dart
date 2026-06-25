@@ -198,7 +198,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Get gentle daily reminders with the latest currency and gold prices. You can change this anytime in Settings.';
 
   @override
-  String get notifSoftAllow => 'Allow notifications';
+  String get notifSoftAllow => 'Allow';
 
   @override
   String get notifSoftLater => 'Not now';

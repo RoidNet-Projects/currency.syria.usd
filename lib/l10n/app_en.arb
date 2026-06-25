@@ -63,7 +63,7 @@
   "freqTwice": "Twice a day",
   "notifSoftTitle": "Stay updated! 🔔",
   "notifSoftBody": "Get gentle daily reminders with the latest currency and gold prices. You can change this anytime in Settings.",
-  "notifSoftAllow": "Allow notifications",
+  "notifSoftAllow": "Allow",
   "notifSoftLater": "Not now",
   "notifGrantedMsg": "Notifications enabled ✅",
   "notifDeniedMsg": "Notifications are turned off. You can enable them later from Settings.",

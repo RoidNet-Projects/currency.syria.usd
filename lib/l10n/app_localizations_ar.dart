@@ -197,7 +197,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'احصل على تذكيرات يومية  بأحدث أسعار العملات والذهب. يمكنك تغيير ذلك في أي وقت من الإعدادات.';
 
   @override
-  String get notifSoftAllow => 'السماح بالإشعارات';
+  String get notifSoftAllow => 'السماح';
 
   @override
   String get notifSoftLater => 'ليس الآن';

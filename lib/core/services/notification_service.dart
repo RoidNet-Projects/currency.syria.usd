@@ -52,7 +52,7 @@ class NotificationService {
 
     tz_data.initializeTimeZones();
 
-    const androidInit = AndroidInitializationSettings('ic_notification');
+    const androidInit = AndroidInitializationSettings('@mipmap/launcher_icon');
     const iosInit = DarwinInitializationSettings(
       // We request permission ourselves at the right moment (soft ask),
       // so init must NOT auto-prompt.
@@ -352,7 +352,7 @@ class NotificationService {
               channelDescription: _channelDesc,
               importance: Importance.high,
               priority: Priority.high,
-              icon: 'ic_notification',
+              icon: '@mipmap/launcher_icon',
               styleInformation: BigTextStyleInformation(msg.body),
             ),
             iOS: const DarwinNotificationDetails(),
@@ -388,6 +388,9 @@ class NotificationService {
   /// button so the user can verify the whole pipeline (permission + channel +
   /// icon) works without waiting for the scheduled time.
   Future<void> showTestNotification(AppLocalizations l) async {
+    final granted = await requestPermission();
+    if (!granted) return;
+
     final msg = (NotificationMessages.all(l)..shuffle()).first;
     try {
       await _plugin.show(
@@ -401,7 +404,7 @@ class NotificationService {
             channelDescription: _channelDesc,
             importance: Importance.high,
             priority: Priority.high,
-            icon: 'ic_notification',
+            icon: '@mipmap/launcher_icon',
             styleInformation: BigTextStyleInformation(msg.body),
           ),
           iOS: const DarwinNotificationDetails(),
