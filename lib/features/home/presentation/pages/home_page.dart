@@ -806,14 +806,42 @@ class _CalculatorSheetState extends State<_CalculatorSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const SizedBox(width: 48), // Spacer to balance close button
-                Text(
-                  loc.calculator,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Transform.scale(
+                      scale: 0.8,
+                      child: Switch(
+                        value: _useBuyRate,
+                        activeThumbColor: AppColors.success,
+                        inactiveThumbColor: AppColors.error,
+                        inactiveTrackColor: AppColors.error.withValues(alpha: 0.5),
+                        onChanged: (val) {
+                          setState(() {
+                            _useBuyRate = val;
+                            _updateRate();
+                          });
+                        },
+                      ),
+                    ),
+                    Text(
+                      _useBuyRate ? loc.buy : loc.sell,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                  ],
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      loc.calculator,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
                 ),
                 IconButton(
                   icon: const Icon(Icons.close, color: Colors.white70),
@@ -823,37 +851,14 @@ class _CalculatorSheetState extends State<_CalculatorSheet> {
             ),
           ),
           Expanded(
-            child: ListView(
-              shrinkWrap: true,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      _useBuyRate ? loc.buy : loc.sell,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-                    const SizedBox(width: 12),
-                    Switch(
-                      value: _useBuyRate,
-                      activeThumbColor: AppColors.success,
-                      inactiveThumbColor: AppColors.error,
-                      inactiveTrackColor: AppColors.error.withValues(alpha: 0.5),
-                      onChanged: (val) {
-                        setState(() {
-                          _useBuyRate = val;
-                          _updateRate();
-                        });
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
                 Card(
                   color: AppColors.surface,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                   elevation: 4,
+                  margin: const EdgeInsets.symmetric(horizontal: 16.0),
                   child: Padding(
                     padding: const EdgeInsets.all(16.0),
                     child: Column(
@@ -862,9 +867,17 @@ class _CalculatorSheetState extends State<_CalculatorSheet> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              inputTitle,
-                              style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                            Row(
+                              children: [
+                                _isSwapped
+                                    ? const SyrianFlagWidget(width: 24, height: 16, borderRadius: 2)
+                                    : Text(widget.currency.flag, style: const TextStyle(fontSize: 18)),
+                                const SizedBox(width: 8),
+                                Text(
+                                  inputTitle,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                                ),
+                              ],
                             ),
                             const Icon(Icons.arrow_downward, color: AppColors.primary, size: 18),
                           ],
@@ -887,9 +900,17 @@ class _CalculatorSheetState extends State<_CalculatorSheet> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              outputTitle,
-                              style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                            Row(
+                              children: [
+                                _isSwapped
+                                    ? Text(widget.currency.flag, style: const TextStyle(fontSize: 18))
+                                    : const SyrianFlagWidget(width: 24, height: 16, borderRadius: 2),
+                                const SizedBox(width: 8),
+                                Text(
+                                  outputTitle,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                                ),
+                              ],
                             ),
                             InkWell(
                               onTap: () {
@@ -1041,10 +1062,9 @@ class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
       child: Column(
         children: [
           Expanded(
-            child: ListView(
-              shrinkWrap: true,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -1069,9 +1089,15 @@ class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              _oldToNew ? loc.oldCurrency : loc.newCurrency.split(' ').take(2).join(' '),
-                              style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                            Row(
+                              children: [
+                                const SyrianFlagWidget(width: 24, height: 16, borderRadius: 2),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _oldToNew ? loc.oldCurrency : loc.newCurrency.split(' ').take(2).join(' '),
+                                  style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                                ),
+                              ],
                             ),
                             const Icon(Icons.arrow_downward, color: AppColors.primary, size: 18),
                           ],
@@ -1094,9 +1120,15 @@ class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              _oldToNew ? loc.newCurrency.split(' ').take(2).join(' ') : loc.oldCurrency,
-                              style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                            Row(
+                              children: [
+                                const SyrianFlagWidget(width: 24, height: 16, borderRadius: 2),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _oldToNew ? loc.newCurrency.split(' ').take(2).join(' ') : loc.oldCurrency,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                                ),
+                              ],
                             ),
                             InkWell(
                               onTap: () {

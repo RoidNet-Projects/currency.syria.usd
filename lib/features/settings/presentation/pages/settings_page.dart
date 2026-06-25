@@ -342,6 +342,8 @@ class _NotificationsSection extends StatefulWidget {
 class _NotificationsSectionState extends State<_NotificationsSection> {
   bool? _enabled; // null = still loading from prefs
   int _frequency = 1;
+  int _time1 = 720; // minutes since midnight (12:00)
+  int _time2 = 1140; // minutes since midnight (19:00)
 
   @override
   void initState() {
@@ -350,9 +352,21 @@ class _NotificationsSectionState extends State<_NotificationsSection> {
   }
 
   Future<void> _load() async {
-    final en = await NotificationService.instance.isEnabled();
-    final fr = await NotificationService.instance.getFrequency();
-    if (mounted) setState(() { _enabled = en; _frequency = fr; });
+    final svc = NotificationService.instance;
+    final results = await Future.wait([
+      svc.isEnabled(),
+      svc.getFrequency(),
+      svc.getTime1(),
+      svc.getTime2(),
+    ]);
+    if (mounted) {
+      setState(() {
+        _enabled = results[0] as bool;
+        _frequency = results[1] as int;
+        _time1 = results[2] as int;
+        _time2 = results[3] as int;
+      });
+    }
   }
 
   Future<void> _onToggle(bool val) async {
@@ -373,6 +387,18 @@ class _NotificationsSectionState extends State<_NotificationsSection> {
     final l = AppLocalizations.of(context)!;
     setState(() => _frequency = f);
     await NotificationService.instance.setFrequency(f, l);
+  }
+
+  Future<void> _setTime(int slot, int minutes) async {
+    final l = AppLocalizations.of(context)!;
+    setState(() {
+      if (slot == 1) {
+        _time1 = minutes;
+      } else {
+        _time2 = minutes;
+      }
+    });
+    await NotificationService.instance.setTime(slot, minutes, l);
   }
 
   void _toast(String msg) {
@@ -411,7 +437,7 @@ class _NotificationsSectionState extends State<_NotificationsSection> {
           if (enabled) ...[
             const Divider(height: 1, color: Colors.white10, indent: 16, endIndent: 16),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
               child: Row(
                 children: [
                   Text(l.notifFrequency, style: const TextStyle(color: Colors.white70, fontSize: 13)),
@@ -430,8 +456,60 @@ class _NotificationsSectionState extends State<_NotificationsSection> {
                 ],
               ),
             ),
+            _TimePickerTile(
+              label: _frequency == 2 ? l.notifTimeFirst : l.notifTime,
+              time: _time1,
+              onChanged: (m) => _setTime(1, m),
+            ),
+            if (_frequency == 2)
+              _TimePickerTile(
+                label: l.notifTimeSecond,
+                time: _time2,
+                onChanged: (m) => _setTime(2, m),
+              ),
+            const SizedBox(height: 6),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _TimePickerTile extends StatelessWidget {
+  final String label;
+  final int time; // minutes since midnight
+  final ValueChanged<int> onChanged;
+  const _TimePickerTile({required this.label, required this.time, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final td = TimeOfDay(hour: time ~/ 60, minute: time % 60);
+    final formatted = MaterialLocalizations.of(context).formatTimeOfDay(td);
+    return InkWell(
+      onTap: () async {
+        final picked = await showTimePicker(
+          context: context,
+          initialTime: td,
+          helpText: label,
+        );
+        if (picked != null) {
+          onChanged(picked.hour * 60 + picked.minute);
+        }
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        child: Row(
+          children: [
+            const Icon(Icons.access_time, color: Colors.white70, size: 20),
+            const SizedBox(width: 12),
+            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+            const Spacer(),
+            Text(formatted,
+                style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13)),
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right, color: Colors.white24, size: 18),
+          ],
+        ),
       ),
     );
   }

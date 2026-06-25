@@ -494,6 +494,24 @@ abstract class AppLocalizations {
   /// **'Notifications are turned off. You can enable them later from Settings.'**
   String get notifDeniedMsg;
 
+  /// No description provided for @notifTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get notifTime;
+
+  /// No description provided for @notifTimeFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First reminder'**
+  String get notifTimeFirst;
+
+  /// No description provided for @notifTimeSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Second reminder'**
+  String get notifTimeSecond;
+
   /// No description provided for @nTitle01.
   ///
   /// In en, this message translates to:

@@ -19,9 +19,10 @@ const _channelId = 'daily_reminders';
 const _channelName = 'Daily Reminders';
 const _channelDesc = 'Reminders to check currency and gold prices';
 
-// ---- Schedule config (LOCAL wall-clock hours) ----
-const _slotOnce = [12]; // noon
-const _slotTwice = [10, 19]; // 10:00 + 19:00
+// ---- Schedule config ----
+// Times stored as minutes-since-midnight so the user can pick exact times.
+const _kTime1 = 'notif_time_1'; // default 12:00 = 720
+const _kTime2 = 'notif_time_2'; // default 19:00 = 1140 (used only in "twice")
 const _scheduleDays = 7; // how many days ahead we keep queued
 
 /// Local, fully-offline notification engine.
@@ -111,6 +112,22 @@ class NotificationService {
 
   Future<int> getFrequency() async =>
       (await SharedPreferences.getInstance()).getInt(_kFrequency) ?? 1;
+
+  Future<int> getTime1() async =>
+      (await SharedPreferences.getInstance()).getInt(_kTime1) ?? 720;
+
+  Future<int> getTime2() async =>
+      (await SharedPreferences.getInstance()).getInt(_kTime2) ?? 1140;
+
+  /// Sets a slot time (1 or 2) in minutes-since-midnight and re-queues.
+  Future<void> setTime(int slot, int minutes, AppLocalizations l) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(slot == 1 ? _kTime1 : _kTime2, minutes);
+    if (prefs.getBool(_kEnabled) ?? false) {
+      await _cancelAll();
+      await _scheduleAll(l);
+    }
+  }
 
   Future<bool> wasSoftAsked() async =>
       (await SharedPreferences.getInstance()).getBool(_kSoftAsked) ?? false;
@@ -224,11 +241,18 @@ class NotificationService {
 
   // ---------------- Scheduling core ----------------
 
-  List<int> _hoursFor(int freq) => freq >= 2 ? _slotTwice : _slotOnce;
+  Future<List<int>> _slotsFor(int freq) async {
+    final prefs = await SharedPreferences.getInstance();
+    final t1 = prefs.getInt(_kTime1) ?? 720;
+    if (freq < 2) return [t1];
+    final t2 = prefs.getInt(_kTime2) ?? 1140;
+    return [t1, t2];
+  }
 
-  String _slotName(int hour) {
-    if (hour <= 11) return 'morning';
-    if (hour <= 14) return 'noon';
+  String _slotName(int minutes) {
+    final h = minutes ~/ 60;
+    if (h < 12) return 'morning';
+    if (h < 17) return 'afternoon';
     return 'evening';
   }
 
@@ -237,7 +261,7 @@ class NotificationService {
   Future<int> _scheduleAll(AppLocalizations l) async {
     final prefs = await SharedPreferences.getInstance();
     final freq = prefs.getInt(_kFrequency) ?? 1;
-    final hours = _hoursFor(freq);
+    final slots = await _slotsFor(freq);
 
     final messages = NotificationMessages.all(l)..shuffle();
     final now = DateTime.now();
@@ -246,9 +270,11 @@ class NotificationService {
     int queued = 0;
     int mi = 0;
     for (int d = 0; d < _scheduleDays; d++) {
-      for (final hour in hours) {
-        final localTarget =
-            DateTime(now.year, now.month, now.day, hour, 0).add(Duration(days: d));
+      for (final minutes in slots) {
+        final hour = minutes ~/ 60;
+        final minute = minutes % 60;
+        final localTarget = DateTime(now.year, now.month, now.day, hour, minute)
+            .add(Duration(days: d));
         // Skip any slot that has already passed today.
         if (localTarget.isBefore(now.add(const Duration(minutes: 1)))) continue;
 
@@ -279,7 +305,7 @@ class NotificationService {
             iOS: const DarwinNotificationDetails(),
           ),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          payload: '${msg.id}|${_slotName(hour)}',
+          payload: '${msg.id}|${_slotName(minutes)}',
         );
         id++;
         queued++;

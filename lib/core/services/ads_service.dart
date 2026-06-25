@@ -53,6 +53,7 @@ class AdsService with WidgetsBindingObserver {
   final List<NativeAd> _availableNativeAds = [];
   final List<VoidCallback> _nativeAdListeners = [];
   bool _nativeAdsPreloading = false;
+  int _nativeAdLoadAttempts = 0;
 
   // --- Interstitial frequency capping ---
   DateTime? _lastInterstitialShownAt;
@@ -206,6 +207,7 @@ class AdsService with WidgetsBindingObserver {
       } else {
         if (_interstitialAd == null) _loadInterstitialAd();
         if (_rewardedAd == null) _loadRewardedAd();
+        _preloadNativeAds();
       }
     });
   }
@@ -290,9 +292,9 @@ class AdsService with WidgetsBindingObserver {
         onAdFailedToLoad: (error) {
           _interstitialAd = null;
           _interstitialLoadAttempts++;
-          // Exponential backoff capped at 4 retries, max ~64s.
+          if (_interstitialLoadAttempts > 5) return;
           final delaySeconds =
-              [4, 8, 16, 32][_interstitialLoadAttempts.clamp(1, 4) - 1];
+              [4, 8, 16, 32, 64][_interstitialLoadAttempts.clamp(1, 5) - 1];
           Future.delayed(Duration(seconds: delaySeconds), () {
             if (!_initialized || _isHuawei) return;
             _loadInterstitialAd();
@@ -316,8 +318,9 @@ class AdsService with WidgetsBindingObserver {
         onAdFailedToLoad: (error) {
           _rewardedAd = null;
           _rewardedLoadAttempts++;
+          if (_rewardedLoadAttempts > 5) return;
           final delaySeconds =
-              [4, 8, 16, 32][_rewardedLoadAttempts.clamp(1, 4) - 1];
+              [4, 8, 16, 32, 64][_rewardedLoadAttempts.clamp(1, 5) - 1];
           Future.delayed(Duration(seconds: delaySeconds), () {
             if (!_initialized || _isHuawei) return;
             _loadRewardedAd();
@@ -345,8 +348,9 @@ class AdsService with WidgetsBindingObserver {
             _hwInterstitialAd = null;
             _hwInterstitialLoading = false;
             _hwInterstitialLoadAttempts++;
+            if (_hwInterstitialLoadAttempts > 5) return;
             final delaySeconds =
-                [4, 8, 16, 32][_hwInterstitialLoadAttempts.clamp(1, 4) - 1];
+                [4, 8, 16, 32, 64][_hwInterstitialLoadAttempts.clamp(1, 5) - 1];
             Future.delayed(Duration(seconds: delaySeconds), () {
               if (_isHuawei) _loadHwInterstitialAd();
             });
@@ -388,8 +392,9 @@ class AdsService with WidgetsBindingObserver {
             _hwRewardAd = null;
             _hwRewardLoading = false;
             _hwRewardLoadAttempts++;
+            if (_hwRewardLoadAttempts > 5) return;
             final delaySeconds =
-                [4, 8, 16, 32][_hwRewardLoadAttempts.clamp(1, 4) - 1];
+                [4, 8, 16, 32, 64][_hwRewardLoadAttempts.clamp(1, 5) - 1];
             Future.delayed(Duration(seconds: delaySeconds), () {
               if (_isHuawei) _loadHwRewardedAd();
             });
@@ -412,9 +417,10 @@ class AdsService with WidgetsBindingObserver {
   // ===================== Native Ad pool =====================
 
   void _preloadNativeAds() {
-    if (_isHuawei || _nativeAdsPreloading) return;
-    _nativeAdsPreloading = true;
-    for (int i = 0; i < _nativeAdPoolSize; i++) {
+    if (_isHuawei) return;
+    _nativeAdLoadAttempts = 0;
+    final missing = _nativeAdPoolSize - _availableNativeAds.length;
+    for (int i = 0; i < missing; i++) {
       _loadPooledNativeAd();
     }
   }
@@ -431,15 +437,18 @@ class AdsService with WidgetsBindingObserver {
       request: const AdRequest(),
       listener: NativeAdListener(
         onAdLoaded: (a) {
+          _nativeAdLoadAttempts = 0;
           _availableNativeAds.add(a as NativeAd);
           _notifyNativeAdListeners();
         },
         onAdFailedToLoad: (a, error) {
           debugPrint('Pooled NativeAd failed to load: $error');
           a.dispose();
-          // Refill this pool slot shortly so we don't permanently shrink the
-          // available ad count after a transient load failure.
-          Future.delayed(const Duration(seconds: 5), () {
+          _nativeAdLoadAttempts++;
+          if (_nativeAdLoadAttempts > 5) return;
+          final delaySeconds =
+              [4, 8, 16, 32, 64][_nativeAdLoadAttempts.clamp(1, 5) - 1];
+          Future.delayed(Duration(seconds: delaySeconds), () {
             if (_initialized && !_isHuawei) _loadPooledNativeAd();
           });
         },
@@ -500,8 +509,9 @@ class AdsService with WidgetsBindingObserver {
           _appOpenLoading = false;
           _appOpenAd = null;
           _appOpenLoadAttempts++;
+          if (_appOpenLoadAttempts > 5) return;
           final delaySeconds =
-              [4, 8, 16, 32][_appOpenLoadAttempts.clamp(1, 4) - 1];
+              [4, 8, 16, 32, 64][_appOpenLoadAttempts.clamp(1, 5) - 1];
           Future.delayed(Duration(seconds: delaySeconds), () {
             if (!_initialized || _isHuawei) return;
             _loadAppOpenAd();
@@ -570,6 +580,9 @@ class AdsService with WidgetsBindingObserver {
       final bgAt = _lastBackgroundedAt;
       _lastBackgroundedAt = null;
       if (bgAt == null) return;
+      
+      _preloadNativeAds();
+      
       final away = DateTime.now().difference(bgAt);
       if (away >= AppConfig.appOpenMinBackgroundDuration) {
         showAppOpenAdIfAvailable();

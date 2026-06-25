@@ -68,6 +68,10 @@
   "notifGrantedMsg": "Notifications enabled ✅",
   "notifDeniedMsg": "Notifications are turned off. You can enable them later from Settings.",
 
+  "notifTime": "Time",
+  "notifTimeFirst": "First reminder",
+  "notifTimeSecond": "Second reminder",
+
   "nTitle01": "Today's Dollar Rate 💵",
   "nBody01": "Check the USD rate against the Syrian pound right now",
   "nTitle02": "Gold Prices Today 🥇",

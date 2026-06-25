@@ -211,6 +211,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notifications are turned off. You can enable them later from Settings.';
 
   @override
+  String get notifTime => 'Time';
+
+  @override
+  String get notifTimeFirst => 'First reminder';
+
+  @override
+  String get notifTimeSecond => 'Second reminder';
+
+  @override
   String get nTitle01 => 'Today\'s Dollar Rate 💵';
 
   @override

@@ -178,7 +178,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get huaweiNotSupported => 'هذه الميزة غير مدعومة على أجهزة هواوي.';
 
   @override
-  String get notificationsDesc => 'تذكيرات يومية لطيفة للاطلاع على الأسعار';
+  String get notificationsDesc => 'تذكيرات يومية  للاطلاع على الأسعار';
 
   @override
   String get notifFrequency => 'التكرار';
@@ -194,7 +194,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notifSoftBody =>
-      'احصل على تذكيرات يومية لطيفة بأحدث أسعار العملات والذهب. يمكنك تغيير ذلك في أي وقت من الإعدادات.';
+      'احصل على تذكيرات يومية  بأحدث أسعار العملات والذهب. يمكنك تغيير ذلك في أي وقت من الإعدادات.';
 
   @override
   String get notifSoftAllow => 'السماح بالإشعارات';
@@ -208,6 +208,15 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get notifDeniedMsg =>
       'الإشعارات معطّلة. يمكنك تفعيلها لاحقاً من الإعدادات.';
+
+  @override
+  String get notifTime => 'الوقت';
+
+  @override
+  String get notifTimeFirst => 'التذكير الأول';
+
+  @override
+  String get notifTimeSecond => 'التذكير الثاني';
 
   @override
   String get nTitle01 => 'سعر الدولار اليوم 💵';
