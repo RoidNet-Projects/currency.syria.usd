@@ -23,6 +23,37 @@ import os
 import sys
 
 
+async def resolve_chat(client, chat_id: str):
+    """Resolve TELEGRAM_CHAT_ID to an entity Telethon can actually send to.
+
+    A freshly generated StringSession has an EMPTY entity cache, so usernames
+    and numeric ids cannot be used directly — they must be resolved through the
+    network first. Handles 'me', @username (with or without '@'), and numeric
+    ids (with a cache warm-up fallback for channels/supergroups).
+    """
+    raw = (chat_id or "").strip()
+    if not raw:
+        raise ValueError("TELEGRAM_CHAT_ID is empty.")
+    if raw.lower() == "me":
+        return "me"
+    if not raw.lstrip("-").isdigit():
+        if not raw.startswith("@"):
+            raw = "@" + raw
+        return await client.get_input_entity(raw)
+    n = int(raw)
+    try:
+        return await client.get_input_entity(n)
+    except Exception:
+        await client.get_dialogs()
+        try:
+            return await client.get_input_entity(n)
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(
+                "Cannot resolve TELEGRAM_CHAT_ID. Most likely the account that "
+                "generated TELEGRAM_SESSION is NOT a member of that group/channel."
+            ) from exc
+
+
 async def notify(
     api_id: int,
     api_hash: str,
@@ -40,7 +71,8 @@ async def notify(
         if not await client.is_user_authorized():
             print("⚠️  Telegram session not authorized — skipping failure notification.")
             return 0
-        await client.send_message(entity=chat_id, message=message[:4096], link_preview=False)
+        target = await resolve_chat(client, chat_id)
+        await client.send_message(entity=target, message=message[:4096], link_preview=False)
         print("✅ Failure notification sent to Telegram.")
         return 0
     except Exception as e:  # noqa: BLE001 — must never fail the step

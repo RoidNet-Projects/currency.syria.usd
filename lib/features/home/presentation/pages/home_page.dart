@@ -247,13 +247,20 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const SizedBox(width: 48), // Spacer to balance close button
-                  Text(
-                    loc.oldCurrency,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${loc.oldCurrency} ⇄ ${loc.newCurrency.split(' ').take(2).join(' ')}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const SyrianFlagWidget(width: 30, height: 20, borderRadius: 3),
+                    ],
                   ),
                   IconButton(
                     icon: const Icon(Icons.close, color: Colors.white70),
@@ -1082,19 +1089,9 @@ class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          '${loc.oldCurrency} ⇄ ${loc.newCurrency.split(' ').take(2).join(' ')}',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                        const SizedBox(width: 12),
-                        const SyrianFlagWidget(width: 42, height: 28, borderRadius: 4),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
+
                     Card(
                       color: AppColors.surface,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

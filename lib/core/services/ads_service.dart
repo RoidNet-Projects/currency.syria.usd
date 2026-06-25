@@ -44,17 +44,6 @@ class AdsService with WidgetsBindingObserver {
   bool _hwRewardLoading = false;
   int _hwRewardLoadAttempts = 0;
 
-  // --- Native ad pool ---
-  // Pre-warmed native ads shared by every NativeAdWidget. A widget "acquires"
-  // one on mount and "releases" it on dispose (instead of destroying it), so
-  // scrolling a slot off-screen and back does NOT trigger a fresh network
-  // load — the same ready-to-show ad is reused instantly.
-  static const int _nativeAdPoolSize = 5;
-  final List<NativeAd> _availableNativeAds = [];
-  final List<VoidCallback> _nativeAdListeners = [];
-  bool _nativeAdsPreloading = false;
-  int _nativeAdLoadAttempts = 0;
-
   // --- Interstitial frequency capping ---
   DateTime? _lastInterstitialShownAt;
   int _interstitialsShownThisSession = 0;
@@ -207,7 +196,6 @@ class AdsService with WidgetsBindingObserver {
       } else {
         if (_interstitialAd == null) _loadInterstitialAd();
         if (_rewardedAd == null) _loadRewardedAd();
-        _preloadNativeAds();
       }
     });
   }
@@ -224,7 +212,6 @@ class AdsService with WidgetsBindingObserver {
     await MobileAds.instance.initialize();
     _loadInterstitialAd();
     _loadRewardedAd();
-    _preloadNativeAds(); // Pre-warm the pool so list ads show instantly.
     _loadAppOpenAd(); // Pre-warm the App Open Ad for next foreground return.
   }
 
@@ -414,80 +401,6 @@ class AdsService with WidgetsBindingObserver {
     }
   }
 
-  // ===================== Native Ad pool =====================
-
-  void _preloadNativeAds() {
-    if (_isHuawei) return;
-    _nativeAdLoadAttempts = 0;
-    final missing = _nativeAdPoolSize - _availableNativeAds.length;
-    for (int i = 0; i < missing; i++) {
-      _loadPooledNativeAd();
-    }
-  }
-
-  void _loadPooledNativeAd() {
-    if (_isHuawei) return;
-    final nativeAd = NativeAd(
-      adUnitId: nativeAdUnitId,
-      nativeTemplateStyle: NativeTemplateStyle(
-        templateType: TemplateType.small,
-        mainBackgroundColor: AppColors.surface,
-        cornerRadius: 12.0,
-      ),
-      request: const AdRequest(),
-      listener: NativeAdListener(
-        onAdLoaded: (a) {
-          _nativeAdLoadAttempts = 0;
-          _availableNativeAds.add(a as NativeAd);
-          _notifyNativeAdListeners();
-        },
-        onAdFailedToLoad: (a, error) {
-          debugPrint('Pooled NativeAd failed to load: $error');
-          a.dispose();
-          _nativeAdLoadAttempts++;
-          if (_nativeAdLoadAttempts > 5) return;
-          final delaySeconds =
-              [4, 8, 16, 32, 64][_nativeAdLoadAttempts.clamp(1, 5) - 1];
-          Future.delayed(Duration(seconds: delaySeconds), () {
-            if (_initialized && !_isHuawei) _loadPooledNativeAd();
-          });
-        },
-      ),
-    );
-    nativeAd.load();
-  }
-
-  /// Takes a ready-to-show native ad from the pool, or null if the pool is
-  /// empty (caller should then render nothing — collapsing the slot).
-  NativeAd? acquireNativeAd() {
-    if (_isHuawei || _availableNativeAds.isEmpty) return null;
-    return _availableNativeAds.removeLast();
-  }
-
-  /// Returns a previously acquired ad to the pool for reuse. Call this from
-  /// a widget's dispose() instead of disposing the ad.
-  void releaseNativeAd(NativeAd ad) {
-    ad.dispose();
-    _preloadNativeAds();
-  }
-
-  /// Registers a callback fired whenever an ad becomes available in the pool.
-  /// Lets an empty widget pick one up the moment preloading finishes.
-  void registerNativeAdListener(VoidCallback cb) {
-    _nativeAdListeners.add(cb);
-  }
-
-  void unregisterNativeAdListener(VoidCallback cb) {
-    _nativeAdListeners.remove(cb);
-  }
-
-  void _notifyNativeAdListeners() {
-    for (final cb in List<VoidCallback>.of(_nativeAdListeners)) {
-      try {
-        cb();
-      } catch (_) {}
-    }
-  }
 
   // ===================== App Open Ads =====================
 
@@ -579,8 +492,6 @@ class AdsService with WidgetsBindingObserver {
       final bgAt = _lastBackgroundedAt;
       _lastBackgroundedAt = null;
       if (bgAt == null) return;
-      
-      _preloadNativeAds();
       
       final away = DateTime.now().difference(bgAt);
       if (away >= AppConfig.appOpenMinBackgroundDuration) {

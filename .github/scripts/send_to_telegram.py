@@ -23,6 +23,51 @@ import os
 import sys
 
 
+async def resolve_chat(client, chat_id: str):
+    """Resolve TELEGRAM_CHAT_ID to an entity Telethon can actually send to.
+
+    A freshly generated StringSession has an EMPTY entity cache, so usernames
+    and numeric ids cannot be used directly — they must be resolved through the
+    network first. This handles:
+      * "me"             -> Saved Messages
+      * "@username"      -> public channel/group/user (leading '@' is optional)
+      * "-100<id>" / int -> channel/supergroup (with a cache warm-up fallback)
+    """
+    raw = (chat_id or "").strip()
+    if not raw:
+        raise ValueError("TELEGRAM_CHAT_ID is empty.")
+
+    # Saved Messages.
+    if raw.lower() == "me":
+        return "me"
+
+    # Username (anything that isn't an integer).
+    if not raw.lstrip("-").isdigit():
+        if not raw.startswith("@"):
+            raw = "@" + raw
+        return await client.get_input_entity(raw)
+
+    # Numeric id.
+    n = int(raw)
+    try:
+        return await client.get_input_entity(n)
+    except Exception:
+        # Fresh session: the entity cache is empty. Warm it up from the
+        # account's dialogs (the chats it belongs to) and retry once.
+        await client.get_dialogs()
+        try:
+            return await client.get_input_entity(n)
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(
+                "Cannot resolve TELEGRAM_CHAT_ID. Most likely the account that "
+                "generated TELEGRAM_SESSION is NOT a member of that group/channel. "
+                "Telethon needs the group's access_hash, which is only obtainable if "
+                "the account has joined it. Fix: add that account to the group. "
+                "Double-check the id uses the '-100' prefix (e.g. -1001234567890), "
+                "or use its @username, or 'me' for Saved Messages."
+            ) from exc
+
+
 async def send_to_telegram(
     api_id: int,
     api_hash: str,
@@ -42,6 +87,8 @@ async def send_to_telegram(
             print("❌ Session is not authorized. Regenerate the TELEGRAM_SESSION string.")
             return 1
 
+        target = await resolve_chat(client, chat_id)
+
         progress_last = {"p": -1}
 
         def progress(sent: int, total: int):
@@ -53,7 +100,7 @@ async def send_to_telegram(
                 print(f"   ⬆️  {pct}% ({sent // (1024 * 1024)} / {total // (1024 * 1024)} MB)")
 
         await client.send_file(
-            entity=chat_id,
+            entity=target,
             file=file_path,
             caption=caption[:1024],  # Telegram caption limit
             part_size_kb=512,

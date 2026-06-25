@@ -121,6 +121,8 @@ class SettingsPage extends ConsumerWidget {
             onPressed: () async {
               final message = textCtrl.text.trim();
               if (message.isEmpty) return;
+              
+              final pageContext = context;
               Navigator.pop(context);
               
               try {
@@ -130,9 +132,9 @@ class SettingsPage extends ConsumerWidget {
                   'timestamp': FieldValue.serverTimestamp(),
                   'platform': Platform.isAndroid ? 'Android' : 'iOS',
                 });
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(l10n.feedbackSuccess), backgroundColor: AppColors.success),
+                if (pageContext.mounted) {
+                  ScaffoldMessenger.of(pageContext).showSnackBar(
+                    SnackBar(content: Text(l10n.feedbackSuccess, style: const TextStyle(color: Colors.white)), backgroundColor: AppColors.success),
                   );
                 }
               } catch (_) {
@@ -145,9 +147,9 @@ class SettingsPage extends ConsumerWidget {
                 if (await canLaunchUrl(emailUri)) {
                   await launchUrl(emailUri);
                 } else {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l10n.feedbackError), backgroundColor: AppColors.error),
+                  if (pageContext.mounted) {
+                    ScaffoldMessenger.of(pageContext).showSnackBar(
+                      SnackBar(content: Text(l10n.feedbackError, style: const TextStyle(color: Colors.white)), backgroundColor: AppColors.error),
                     );
                   }
                 }
@@ -414,7 +416,7 @@ class _NotificationsSectionState extends State<_NotificationsSection> {
   void _toast(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg),
+        content: Text(msg, style: const TextStyle(color: Colors.white)),
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.surfaceHighlight,
       ),
