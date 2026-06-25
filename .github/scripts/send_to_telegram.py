@@ -18,8 +18,55 @@ Required environment variables:
   TELEGRAM_CHAT_ID    - destination: "me" (Saved Messages) or a numeric id/username
 """
 
+import asyncio
 import os
 import sys
+
+
+async def send_to_telegram(
+    api_id: int,
+    api_hash: str,
+    session_string: str,
+    chat_id: str,
+    file_path: str,
+    caption: str,
+) -> int:
+    """Connect, authorize-check, and upload the file. Returns exit code."""
+    from telethon import TelegramClient
+    from telethon.sessions import StringSession
+
+    client = TelegramClient(StringSession(session_string), api_id, api_hash)
+    await client.connect()
+    try:
+        if not await client.is_user_authorized():
+            print("❌ Session is not authorized. Regenerate the TELEGRAM_SESSION string.")
+            return 1
+
+        progress_last = {"p": -1}
+
+        def progress(sent: int, total: int):
+            pct = int(sent * 100 / total) if total else 0
+            # Print every 10% to keep CI logs readable.
+            bucket = (pct // 10) * 10
+            if bucket != progress_last["p"]:
+                progress_last["p"] = bucket
+                print(f"   ⬆️  {pct}% ({sent // (1024 * 1024)} / {total // (1024 * 1024)} MB)")
+
+        await client.send_file(
+            entity=chat_id,
+            file=file_path,
+            caption=caption[:1024],  # Telegram caption limit
+            part_size_kb=512,
+            progress_callback=progress,
+            force_document=True,
+        )
+        print("✅ Sent to Telegram!")
+        return 0
+    except Exception as e:  # noqa: BLE001
+        print(f"❌ Telegram send failed: {e}")
+        return 1
+    finally:
+        await client.disconnect()
 
 
 def main() -> int:
@@ -58,48 +105,22 @@ def main() -> int:
         print(f"❌ File is {size_mb:.1f} MB — exceeds the 2 GB user-account limit.")
         return 1
 
-    # Import here so a missing dependency gives a clear message.
+    print(f"📦 Sending {file_path} ({size_mb:.1f} MB) to Telegram chat '{chat_id}'...")
+
     try:
-        from telethon import TelegramClient
-        from telethon.sessions import StringSession
+        return asyncio.run(
+            send_to_telegram(
+                int(api_id),
+                api_hash,
+                session_string,
+                chat_id,
+                file_path,
+                caption,
+            )
+        )
     except ImportError:
         print("❌ telethon is not installed. Run: pip install telethon")
         return 1
-
-    print(f"📦 Sending {file_path} ({size_mb:.1f} MB) to Telegram chat '{chat_id}'...")
-
-    client = TelegramClient(StringSession(session_string), int(api_id), api_hash)
-    client.connect()
-    try:
-        if not client.is_user_authorized():
-            print("❌ Session is not authorized. Regenerate the TELEGRAM_SESSION string.")
-            return 1
-
-        progress_last = {"p": -1}
-
-        def progress(sent: int, total: int):
-            pct = int(sent * 100 / total) if total else 0
-            # Print every 10% to keep CI logs readable.
-            bucket = (pct // 10) * 10
-            if bucket != progress_last["p"]:
-                progress_last["p"] = bucket
-                print(f"   ⬆️  {pct}% ({sent // (1024 * 1024)} / {total // (1024 * 1024)} MB)")
-
-        client.send_file(
-            entity=chat_id,
-            file=file_path,
-            caption=caption[:1024],  # Telegram caption limit
-            part_size_kb=512,
-            progress_callback=progress,
-            force_document=True,
-        )
-        print("✅ Sent to Telegram!")
-        return 0
-    except Exception as e:  # noqa: BLE001
-        print(f"❌ Telegram send failed: {e}")
-        return 1
-    finally:
-        client.disconnect()
 
 
 if __name__ == "__main__":

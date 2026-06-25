@@ -18,8 +18,39 @@ Required environment variables (same as send_to_telegram.py):
   TELEGRAM_CHAT_ID   (default: "me")
 """
 
+import asyncio
 import os
 import sys
+
+
+async def notify(
+    api_id: int,
+    api_hash: str,
+    session_string: str,
+    chat_id: str,
+    message: str,
+) -> int:
+    """Send the short failure message. Never raises — returns 0 on failure."""
+    from telethon import TelegramClient
+    from telethon.sessions import StringSession
+
+    client = TelegramClient(StringSession(session_string), api_id, api_hash)
+    await client.connect()
+    try:
+        if not await client.is_user_authorized():
+            print("⚠️  Telegram session not authorized — skipping failure notification.")
+            return 0
+        await client.send_message(entity=chat_id, message=message[:4096], link_preview=False)
+        print("✅ Failure notification sent to Telegram.")
+        return 0
+    except Exception as e:  # noqa: BLE001 — must never fail the step
+        print(f"⚠️  Telegram notify failed: {e}")
+        return 0
+    finally:
+        try:
+            await client.disconnect()
+        except Exception:
+            pass
 
 
 def main() -> int:
@@ -35,29 +66,25 @@ def main() -> int:
         return 0  # do not fail the step
 
     try:
-        from telethon import TelegramClient
-        from telethon.sessions import StringSession
+        from telethon import TelegramClient  # noqa: F401  (import check)
     except ImportError:
         print("⚠️  telethon not installed — skipping failure notification.")
         return 0
 
     try:
-        client = TelegramClient(StringSession(session_string), int(api_id), api_hash)
-        client.connect()
-        if not client.is_user_authorized():
-            print("⚠️  Telegram session not authorized — skipping failure notification.")
-            return 0
-        client.send_message(entity=chat_id, message=message[:4096], link_preview=False)
-        print("✅ Failure notification sent to Telegram.")
+        return asyncio.run(
+            notify(
+                int(api_id),
+                api_hash,
+                session_string,
+                chat_id,
+                message,
+            )
+        )
+    except Exception:
+        # asyncio.run could raise if the event loop itself fails to start;
+        # never fail the step.
         return 0
-    except Exception as e:  # noqa: BLE001 — must never fail the step
-        print(f"⚠️  Telegram notify failed: {e}")
-        return 0
-    finally:
-        try:
-            client.disconnect()  # type: ignore[name-defined]
-        except Exception:
-            pass
 
 
 if __name__ == "__main__":

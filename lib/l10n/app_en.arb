@@ -71,6 +71,7 @@
   "notifTime": "Time",
   "notifTimeFirst": "First reminder",
   "notifTimeSecond": "Second reminder",
+  "notifTest": "Send a test notification",
 
   "nTitle01": "Today's Dollar Rate 💵",
   "nBody01": "Check the USD rate against the Syrian pound right now",

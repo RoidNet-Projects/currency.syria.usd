@@ -23,7 +23,6 @@ const _channelDesc = 'Reminders to check currency and gold prices';
 // Times stored as minutes-since-midnight so the user can pick exact times.
 const _kTime1 = 'notif_time_1'; // default 12:00 = 720
 const _kTime2 = 'notif_time_2'; // default 19:00 = 1140 (used only in "twice")
-const _scheduleDays = 7; // how many days ahead we keep queued
 
 /// Local, fully-offline notification engine.
 ///
@@ -211,29 +210,86 @@ class NotificationService {
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => Dialog(
         backgroundColor: const Color(0xFF1E1E1E),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(l.notifSoftTitle,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        content: Text(l.notifSoftBody, style: const TextStyle(color: Colors.white70)),
-        actionsAlignment: MainAxisAlignment.spaceBetween,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l.notifSoftLater, style: const TextStyle(color: Colors.white54)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Icon badge
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE5C07B).withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.notifications_active_rounded,
+                    color: Color(0xFFE5C07B), size: 34),
+              ),
+              const SizedBox(height: 18),
+              // Centered title
+              Text(
+                l.notifSoftTitle,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 10),
+              // Centered body
+              Text(
+                l.notifSoftBody,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70, fontSize: 14, height: 1.5),
+              ),
+              const SizedBox(height: 28),
+              // Two buttons side-by-side, equal width
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 46,
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white54,
+                          side: const BorderSide(color: Colors.white24),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14)),
+                        ),
+                        child: Text(l.notifSoftLater),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SizedBox(
+                      height: 46,
+                      child: ElevatedButton.icon(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        icon: const Icon(Icons.check_rounded, color: Colors.black87, size: 20),
+                        label: Text(l.notifSoftAllow,
+                            style: const TextStyle(
+                                color: Colors.black87, fontWeight: FontWeight.bold)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFE5C07B),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          ElevatedButton.icon(
-            onPressed: () => Navigator.pop(ctx, true),
-            icon: const Icon(Icons.notifications_active, color: Colors.black87, size: 18),
-            label: Text(l.notifSoftAllow,
-                style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE5C07B),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-          ),
-        ],
+        ),
       ),
     );
     return result ?? false;
@@ -262,31 +318,29 @@ class NotificationService {
     final prefs = await SharedPreferences.getInstance();
     final freq = prefs.getInt(_kFrequency) ?? 1;
     final slots = await _slotsFor(freq);
-
     final messages = NotificationMessages.all(l)..shuffle();
     final now = DateTime.now();
 
     int id = 1000; // stable base; cancelAll() clears previous ids anyway
     int queued = 0;
-    int mi = 0;
-    for (int d = 0; d < _scheduleDays; d++) {
-      for (final minutes in slots) {
-        final hour = minutes ~/ 60;
-        final minute = minutes % 60;
-        final localTarget = DateTime(now.year, now.month, now.day, hour, minute)
-            .add(Duration(days: d));
-        // Skip any slot that has already passed today.
-        if (localTarget.isBefore(now.add(const Duration(minutes: 1)))) continue;
+    for (int i = 0; i < slots.length; i++) {
+      final minutes = slots[i];
+      final hour = minutes ~/ 60;
+      final minute = minutes % 60;
 
-        final msg = messages[mi % messages.length];
-        mi++;
+      // Next upcoming occurrence of this wall-clock time (today if still
+      // ahead, otherwise tomorrow). This is the FIRST fire; after that the
+      // OS re-arms it daily via matchDateTimeComponents below.
+      var localTarget = DateTime(now.year, now.month, now.day, hour, minute);
+      if (!localTarget.isAfter(now)) {
+        localTarget = localTarget.add(const Duration(days: 1));
+      }
 
-        // Convert local wall-clock → absolute UTC instant, then express as a
-        // UTC TZDateTime. The alarm fires at that absolute instant = the
-        // intended local time (Syria has no DST since 2022).
-        final u = localTarget.toUtc();
-        final when = tz.TZDateTime.utc(u.year, u.month, u.day, u.hour, u.minute);
+      final msg = messages[i % messages.length];
+      final u = localTarget.toUtc();
+      final when = tz.TZDateTime.utc(u.year, u.month, u.day, u.hour, u.minute);
 
+      try {
         await _plugin.zonedSchedule(
           id: id,
           title: msg.title,
@@ -305,16 +359,60 @@ class NotificationService {
             iOS: const DarwinNotificationDetails(),
           ),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          // Recurring daily at the same local time — far more reliable than
+          // one-shot alarms because the OS re-arms it from a BroadcastReceiver,
+          // surviving app kills (force-stop excepted).
+          matchDateTimeComponents: DateTimeComponents.time,
           payload: '${msg.id}|${_slotName(minutes)}',
         );
         id++;
         queued++;
+        debugPrint('[notif] scheduled recurring slot ${_fmt(minutes)} -> ${msg.id}');
+      } catch (e) {
+        debugPrint('[notif] schedule failed for slot ${_fmt(minutes)}: $e');
       }
     }
 
+    debugPrint('[notif] rescheduled $queued recurring alarm(s), frequency=$freq');
     await AnalyticsService.instance
         .logNotificationScheduled(count: queued, frequency: freq);
     return queued;
+  }
+
+  String _fmt(int minutes) {
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
+  }
+
+  /// Fires a single notification IMMEDIATELY. Used by the in-app "Test"
+  /// button so the user can verify the whole pipeline (permission + channel +
+  /// icon) works without waiting for the scheduled time.
+  Future<void> showTestNotification(AppLocalizations l) async {
+    final msg = (NotificationMessages.all(l)..shuffle()).first;
+    try {
+      await _plugin.show(
+        id: 999,
+        title: msg.title,
+        body: msg.body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            _channelId,
+            _channelName,
+            channelDescription: _channelDesc,
+            importance: Importance.high,
+            priority: Priority.high,
+            icon: '@drawable/ic_notification',
+            styleInformation: BigTextStyleInformation(msg.body),
+          ),
+          iOS: const DarwinNotificationDetails(),
+        ),
+        payload: '${msg.id}|test',
+      );
+      debugPrint('[notif] test fired -> ${msg.id}');
+    } catch (e) {
+      debugPrint('[notif] test failed: $e');
+    }
   }
 
   // ---------------- Tap handling ----------------

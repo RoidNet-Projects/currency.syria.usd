@@ -219,6 +219,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notifTimeSecond => 'التذكير الثاني';
 
   @override
+  String get notifTest => 'إرسال إشعار تجريبي';
+
+  @override
   String get nTitle01 => 'سعر الدولار اليوم 💵';
 
   @override

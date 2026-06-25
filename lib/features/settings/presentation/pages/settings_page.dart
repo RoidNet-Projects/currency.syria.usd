@@ -401,6 +401,11 @@ class _NotificationsSectionState extends State<_NotificationsSection> {
     await NotificationService.instance.setTime(slot, minutes, l);
   }
 
+  Future<void> _sendTest() async {
+    final l = AppLocalizations.of(context)!;
+    await NotificationService.instance.showTestNotification(l);
+  }
+
   void _toast(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -467,9 +472,37 @@ class _NotificationsSectionState extends State<_NotificationsSection> {
                 time: _time2,
                 onChanged: (m) => _setTime(2, m),
               ),
+            const Divider(height: 1, color: Colors.white10, indent: 16, endIndent: 16),
+            _TestButton(onTap: () => _sendTest()),
             const SizedBox(height: 6),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _TestButton extends StatelessWidget {
+  final VoidCallback onTap;
+  const _TestButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        child: Row(
+          children: [
+            const Icon(Icons.bolt_outlined, color: AppColors.primary, size: 20),
+            const SizedBox(width: 12),
+            Text(l.notifTest,
+                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500)),
+            const Spacer(),
+            const Icon(Icons.chevron_right, color: Colors.white24, size: 18),
+          ],
+        ),
       ),
     );
   }

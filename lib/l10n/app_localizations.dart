@@ -512,6 +512,12 @@ abstract class AppLocalizations {
   /// **'Second reminder'**
   String get notifTimeSecond;
 
+  /// No description provided for @notifTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a test notification'**
+  String get notifTest;
+
   /// No description provided for @nTitle01.
   ///
   /// In en, this message translates to:

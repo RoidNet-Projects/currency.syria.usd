@@ -467,9 +467,8 @@ class AdsService with WidgetsBindingObserver {
   /// Returns a previously acquired ad to the pool for reuse. Call this from
   /// a widget's dispose() instead of disposing the ad.
   void releaseNativeAd(NativeAd ad) {
-    if (_availableNativeAds.contains(ad)) return;
-    _availableNativeAds.add(ad);
-    _notifyNativeAdListeners();
+    ad.dispose();
+    _preloadNativeAds();
   }
 
   /// Registers a callback fired whenever an ad becomes available in the pool.

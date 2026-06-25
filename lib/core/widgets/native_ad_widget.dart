@@ -21,7 +21,9 @@ class NativeAdWidget extends StatefulWidget {
   State<NativeAdWidget> createState() => _NativeAdWidgetState();
 }
 
-class _NativeAdWidgetState extends State<NativeAdWidget> {
+class _NativeAdWidgetState extends State<NativeAdWidget> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   /// Borrowed from the pool. Not owned — returned on dispose.
   NativeAd? _ad;
   bool _adsRemoved = false;
@@ -81,6 +83,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     if (_adsRemoved) return const SizedBox.shrink();
 
     if (_isHuawei) {
@@ -102,6 +105,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
     final ad = _ad;
     if (ad != null) {
       return Container(
+        width: double.infinity,
         height: 100,
         margin: const EdgeInsets.symmetric(vertical: 8),
         alignment: Alignment.center,

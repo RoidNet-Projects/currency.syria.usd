@@ -220,6 +220,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifTimeSecond => 'Second reminder';
 
   @override
+  String get notifTest => 'Send a test notification';
+
+  @override
   String get nTitle01 => 'Today\'s Dollar Rate 💵';
 
   @override
