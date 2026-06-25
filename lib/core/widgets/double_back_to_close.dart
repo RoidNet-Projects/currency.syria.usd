@@ -26,13 +26,8 @@ class _DoubleBackToCloseWrapperState extends State<DoubleBackToCloseWrapper> {
           ScaffoldMessenger.of(context).clearSnackBars();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                AppLocalizations.of(context)!.pressBackAgainToExit,
-                style: const TextStyle(color: Colors.white),
-              ),
+              content: Text(AppLocalizations.of(context)!.pressBackAgainToExit),
               duration: const Duration(seconds: 2),
-              behavior: SnackBarBehavior.floating,
-              backgroundColor: const Color(0xFF2C2C2C),
             ),
           );
         } else {

@@ -99,7 +99,7 @@ class SettingsPage extends ConsumerWidget {
     final textCtrl = TextEditingController();
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: Text(l10n.feedbackTitle, style: const TextStyle(color: Colors.white)),
         content: TextField(
@@ -114,7 +114,7 @@ class SettingsPage extends ConsumerWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(l10n.cancel, style: const TextStyle(color: Colors.white54)),
           ),
           ElevatedButton(
@@ -122,8 +122,7 @@ class SettingsPage extends ConsumerWidget {
               final message = textCtrl.text.trim();
               if (message.isEmpty) return;
               
-              final pageContext = context;
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
               
               try {
                 // Submit to Firestore
@@ -132,9 +131,9 @@ class SettingsPage extends ConsumerWidget {
                   'timestamp': FieldValue.serverTimestamp(),
                   'platform': Platform.isAndroid ? 'Android' : 'iOS',
                 });
-                if (pageContext.mounted) {
-                  ScaffoldMessenger.of(pageContext).showSnackBar(
-                    SnackBar(content: Text(l10n.feedbackSuccess, style: const TextStyle(color: Colors.white)), backgroundColor: AppColors.success),
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(l10n.feedbackSuccess), backgroundColor: AppColors.success),
                   );
                 }
               } catch (_) {
@@ -147,9 +146,9 @@ class SettingsPage extends ConsumerWidget {
                 if (await canLaunchUrl(emailUri)) {
                   await launchUrl(emailUri);
                 } else {
-                  if (pageContext.mounted) {
-                    ScaffoldMessenger.of(pageContext).showSnackBar(
-                      SnackBar(content: Text(l10n.feedbackError, style: const TextStyle(color: Colors.white)), backgroundColor: AppColors.error),
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.feedbackError), backgroundColor: AppColors.error),
                     );
                   }
                 }
@@ -416,9 +415,7 @@ class _NotificationsSectionState extends State<_NotificationsSection> {
   void _toast(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg, style: const TextStyle(color: Colors.white)),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.surfaceHighlight,
+        content: Text(msg),
       ),
     );
   }

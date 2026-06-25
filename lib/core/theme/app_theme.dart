@@ -34,6 +34,14 @@ class AppTheme {
           borderRadius: BorderRadius.all(Radius.circular(16)),
         ),
       ),
+      snackBarTheme: const SnackBarThemeData(
+        backgroundColor: AppColors.surfaceHighlight,
+        contentTextStyle: TextStyle(color: Colors.white, fontSize: 14),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(8)),
+        ),
+      ),
     );
   }
 }

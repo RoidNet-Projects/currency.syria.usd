@@ -1096,7 +1096,7 @@ class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
                       color: AppColors.surface,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                       elevation: 4,
-                      margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                      margin: const EdgeInsets.symmetric(vertical: 8.0),
                       child: Padding(
                         padding: const EdgeInsets.all(12.0),
                         child: Column(

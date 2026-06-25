@@ -119,7 +119,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> with AutomaticKeepAlive
     if (_isLoaded && _ad != null) {
       return Container(
         width: double.infinity,
-        height: 120,
+        height: 90,
         margin: const EdgeInsets.symmetric(vertical: 8),
         alignment: Alignment.center,
         child: AdWidget(ad: _ad!),

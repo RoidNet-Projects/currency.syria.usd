@@ -52,7 +52,7 @@ class NotificationService {
 
     tz_data.initializeTimeZones();
 
-    const androidInit = AndroidInitializationSettings('@drawable/ic_notification');
+    const androidInit = AndroidInitializationSettings('ic_notification');
     const iosInit = DarwinInitializationSettings(
       // We request permission ourselves at the right moment (soft ask),
       // so init must NOT auto-prompt.
@@ -198,8 +198,6 @@ class NotificationService {
       messenger.showSnackBar(
         SnackBar(
           content: Text(ok ? l.notifGrantedMsg : l.notifDeniedMsg),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: const Color(0xFF2C2C2C),
         ),
       );
     } else {
@@ -354,7 +352,7 @@ class NotificationService {
               channelDescription: _channelDesc,
               importance: Importance.high,
               priority: Priority.high,
-              icon: '@drawable/ic_notification',
+              icon: 'ic_notification',
               styleInformation: BigTextStyleInformation(msg.body),
             ),
             iOS: const DarwinNotificationDetails(),
@@ -403,7 +401,7 @@ class NotificationService {
             channelDescription: _channelDesc,
             importance: Importance.high,
             priority: Priority.high,
-            icon: '@drawable/ic_notification',
+            icon: 'ic_notification',
             styleInformation: BigTextStyleInformation(msg.body),
           ),
           iOS: const DarwinNotificationDetails(),
