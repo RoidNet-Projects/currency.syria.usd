@@ -240,16 +240,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nBody03 => 'اضغط لرؤية أحدث أسعار العملات في سوريا';
 
   @override
-  String get nTitle04 => 'صباح الخير ☀️';
+  String get nTitle04 => 'مرحباً بك ☀️';
 
   @override
-  String get nBody04 => 'ابدأ يومك بمعرفة أسعار العملات والذهب اليوم';
+  String get nBody04 => 'تعرف على أسعار العملات والذهب اليوم';
 
   @override
-  String get nTitle05 => 'تحديث المساء 🌙';
+  String get nTitle05 => 'تحديث الأسعار 🌙';
 
   @override
-  String get nBody05 => 'اختم يومك بأحدث أسعار الصرف';
+  String get nBody05 => 'شاهد أحدث أسعار الصرف الآن';
 
   @override
   String get nTitle06 => 'نظرة سريعة على السوق 📊';
@@ -258,7 +258,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nBody06 => 'ملخص العملات اليومي بانتظارك';
 
   @override
-  String get nTitle07 => 'تطبيق الليرة السورية 🇸🇾';
+  String get nTitle07 => 'تطبيق الليرة السورية 📱';
 
   @override
   String get nBody07 => 'نقرة واحدة لأحدث الأسعار وأسعار الذهب';

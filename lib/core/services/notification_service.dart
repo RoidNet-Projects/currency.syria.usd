@@ -260,24 +260,26 @@ class NotificationService {
                           side: const BorderSide(color: Colors.white24),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14)),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
                         ),
-                        child: Text(l.notifSoftLater),
+                        child: Text(l.notifSoftLater, style: const TextStyle(fontSize: 13)),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: SizedBox(
                       height: 46,
                       child: ElevatedButton.icon(
                         onPressed: () => Navigator.pop(ctx, true),
-                        icon: const Icon(Icons.check_rounded, color: Colors.black87, size: 20),
+                        icon: const Icon(Icons.check_rounded, color: Colors.black87, size: 18),
                         label: Text(l.notifSoftAllow,
                             style: const TextStyle(
-                                color: Colors.black87, fontWeight: FontWeight.bold)),
+                                color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 13)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFE5C07B),
                           elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14)),
                         ),

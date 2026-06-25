@@ -473,7 +473,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifSoftAllow.
   ///
   /// In en, this message translates to:
-  /// **'Allow notifications'**
+  /// **'Allow'**
   String get notifSoftAllow;
 
   /// No description provided for @notifSoftLater.
@@ -557,25 +557,25 @@ abstract class AppLocalizations {
   /// No description provided for @nTitle04.
   ///
   /// In en, this message translates to:
-  /// **'Good Morning ☀️'**
+  /// **'Welcome ☀️'**
   String get nTitle04;
 
   /// No description provided for @nBody04.
   ///
   /// In en, this message translates to:
-  /// **'Start your day with today\'s currency and gold prices'**
+  /// **'Check today\'s currency and gold prices'**
   String get nBody04;
 
   /// No description provided for @nTitle05.
   ///
   /// In en, this message translates to:
-  /// **'Evening Update 🌙'**
+  /// **'Price Updates 🌙'**
   String get nTitle05;
 
   /// No description provided for @nBody05.
   ///
   /// In en, this message translates to:
-  /// **'Wrap up your day with the latest exchange rates'**
+  /// **'Check the latest exchange rates now'**
   String get nBody05;
 
   /// No description provided for @nTitle06.
@@ -593,7 +593,7 @@ abstract class AppLocalizations {
   /// No description provided for @nTitle07.
   ///
   /// In en, this message translates to:
-  /// **'Your Syrian Pound App 🇸🇾'**
+  /// **'Your Syrian Pound App 📱'**
   String get nTitle07;
 
   /// No description provided for @nBody07.

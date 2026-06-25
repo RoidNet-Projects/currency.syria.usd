@@ -241,16 +241,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nBody03 => 'Tap to see the latest currency prices in Syria';
 
   @override
-  String get nTitle04 => 'Good Morning ☀️';
+  String get nTitle04 => 'Welcome ☀️';
 
   @override
-  String get nBody04 => 'Start your day with today\'s currency and gold prices';
+  String get nBody04 => 'Check today\'s currency and gold prices';
 
   @override
-  String get nTitle05 => 'Evening Update 🌙';
+  String get nTitle05 => 'Price Updates 🌙';
 
   @override
-  String get nBody05 => 'Wrap up your day with the latest exchange rates';
+  String get nBody05 => 'Check the latest exchange rates now';
 
   @override
   String get nTitle06 => 'Daily Market Snapshot 📊';
@@ -259,7 +259,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nBody06 => 'Your quick currency overview is ready';
 
   @override
-  String get nTitle07 => 'Your Syrian Pound App 🇸🇾';
+  String get nTitle07 => 'Your Syrian Pound App 📱';
 
   @override
   String get nBody07 => 'One tap for today\'s rates and gold prices';
