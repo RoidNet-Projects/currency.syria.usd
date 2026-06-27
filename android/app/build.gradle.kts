@@ -1,4 +1,4 @@
-import java.io.Properties
+import java.util.Properties
 import java.io.File
 
 plugins {
@@ -28,7 +28,7 @@ android {
     }
 
     kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
+        jvmTarget = "17"
     }
 
     defaultConfig {
