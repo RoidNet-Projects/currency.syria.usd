@@ -27,9 +27,7 @@ class SettingsPage extends ConsumerWidget {
 
   Future<void> _shareApp(BuildContext context, AppLocalizations l10n) async {
     final box = context.findRenderObject() as RenderBox?;
-    final String storeLink = Platform.isIOS
-        ? 'https://apps.apple.com/us/app/syrian-pound/id123456789' // Placeholder
-        : 'https://play.google.com/store/apps/details?id=${AppConfig.packageName}';
+    final String storeLink = 'https://play.google.com/store/apps/details?id=${AppConfig.packageName}';
     final String text = '${l10n.shareText} $storeLink';
 
     await SharePlus.instance.share(
@@ -46,12 +44,12 @@ class SettingsPage extends ConsumerWidget {
       final inAppReview = InAppReview.instance;
       // Use openStoreListing directly to guarantee the rating page opens
       await inAppReview.openStoreListing(
-        appStoreId: '123456789', // iOS App Store ID placeholder
+        appStoreId: '6785046048', // Real iOS App Store ID
       );
     } catch (_) {
       // Fallback
       final String storeLink = Platform.isIOS
-          ? 'https://apps.apple.com/us/app/syrian-pound/id123456789'
+          ? 'https://apps.apple.com/us/app/syrian-lira-to-usd-exchange/id6785046048'
           : 'https://play.google.com/store/apps/details?id=${AppConfig.packageName}';
       await _launchUrl(storeLink);
     }
