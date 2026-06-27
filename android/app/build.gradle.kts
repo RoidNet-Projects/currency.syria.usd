@@ -1,3 +1,6 @@
+import java.io.Properties
+import java.io.File
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -6,9 +9,6 @@ plugins {
     id("com.google.gms.google-services")
     id("com.huawei.agconnect")
 }
-
-import java.io.Properties
-import java.io.File
 
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties()
@@ -44,9 +44,9 @@ android {
 
     signingConfigs {
         create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String?
-            keyPassword = keystoreProperties["keyPassword"] as String?
-            val storeFilePath = keystoreProperties["storeFile"] as String?
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+            val storeFilePath = keystoreProperties.getProperty("storeFile")
             if (storeFilePath != null) {
                 var keystoreFile = file(storeFilePath)
                 if (!keystoreFile.exists()) {
@@ -57,7 +57,7 @@ android {
                 }
                 storeFile = keystoreFile
             }
-            storePassword = keystoreProperties["storePassword"] as String?
+            storePassword = keystoreProperties.getProperty("storePassword")
         }
     }
 
