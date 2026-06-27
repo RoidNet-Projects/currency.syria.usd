@@ -7,6 +7,15 @@ plugins {
     id("com.huawei.agconnect")
 }
 
+import java.io.Properties
+import java.io.File
+
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
 android {
     namespace = "com.roidnet.currency.syria.usd"
     compileSdk = flutter.compileSdkVersion
@@ -33,11 +42,32 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            keyAlias = keystoreProperties["keyAlias"] as String?
+            keyPassword = keystoreProperties["keyPassword"] as String?
+            val storeFilePath = keystoreProperties["storeFile"] as String?
+            if (storeFilePath != null) {
+                var keystoreFile = file(storeFilePath)
+                if (!keystoreFile.exists()) {
+                    keystoreFile = rootProject.file(storeFilePath)
+                }
+                if (!keystoreFile.exists()) {
+                    keystoreFile = rootProject.file("app/$storeFilePath")
+                }
+                storeFile = keystoreFile
+            }
+            storePassword = keystoreProperties["storePassword"] as String?
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
