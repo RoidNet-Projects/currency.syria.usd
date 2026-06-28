@@ -28,15 +28,26 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   }
 
   Future<void> _checkStateAndLoad() async {
-    final removed = await _iapService.isAdsRemoved();
-    final huawei = await _iapService.isHuaweiDevice();
-    if (!mounted) return;
-    setState(() {
-      _adsRemoved = removed;
-      _isHuawei = huawei;
-    });
-    if (removed || huawei) return; // Huawei renders via build().
-    _loadBannerAd();
+    final adsService = AdsService();
+    if (adsService.isInitialized) {
+      if (!mounted) return;
+      setState(() {
+        _adsRemoved = adsService.adsRemoved;
+        _isHuawei = adsService.isHuawei;
+      });
+      if (_adsRemoved || _isHuawei) return;
+      _loadBannerAd();
+    } else {
+      final removed = await _iapService.isAdsRemoved();
+      final huawei = await _iapService.isHuaweiDevice();
+      if (!mounted) return;
+      setState(() {
+        _adsRemoved = removed;
+        _isHuawei = huawei;
+      });
+      if (removed || huawei) return;
+      _loadBannerAd();
+    }
   }
 
   void _loadBannerAd() {

@@ -37,16 +37,26 @@ class _NativeAdWidgetState extends State<NativeAdWidget> with AutomaticKeepAlive
   }
 
   Future<void> _checkStateAndLoad() async {
-    final removed = await _iapService.isAdsRemoved();
-    final huawei = await _iapService.isHuaweiDevice();
-    if (!mounted) return;
-    setState(() {
-      _adsRemoved = removed;
-      _isHuawei = huawei;
-    });
-    if (removed || huawei) return; // Huawei renders via Petal banner.
-
-    _loadNativeAd();
+    final adsService = AdsService();
+    if (adsService.isInitialized) {
+      if (!mounted) return;
+      setState(() {
+        _adsRemoved = adsService.adsRemoved;
+        _isHuawei = adsService.isHuawei;
+      });
+      if (_adsRemoved || _isHuawei) return;
+      _loadNativeAd();
+    } else {
+      final removed = await _iapService.isAdsRemoved();
+      final huawei = await _iapService.isHuaweiDevice();
+      if (!mounted) return;
+      setState(() {
+        _adsRemoved = removed;
+        _isHuawei = huawei;
+      });
+      if (removed || huawei) return;
+      _loadNativeAd();
+    }
   }
 
   void _loadNativeAd() {

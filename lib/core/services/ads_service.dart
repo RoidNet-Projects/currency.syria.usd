@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -6,7 +7,6 @@ import 'package:huawei_ads/huawei_ads.dart' as hw;
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'iap_service.dart';
 import '../config/app_config.dart';
-import '../theme/app_colors.dart';
 
 /// Centralized ads service.
 ///
@@ -24,6 +24,9 @@ class AdsService with WidgetsBindingObserver {
   AdsService._internal();
 
   final IapService _iapService = IapService();
+
+  bool get isHuawei => _isHuawei;
+  bool get adsRemoved => _iapService.adsRemovedCached;
 
   // Resolved platform state.
   bool _isHuawei = false;
@@ -245,6 +248,7 @@ class AdsService with WidgetsBindingObserver {
     final isHuawei = await _iapService.isHuaweiDevice();
     if (isHuawei) return; // UMP only applies to Google/Apple stacks.
 
+    final completer = Completer<void>();
     final params = ConsentRequestParameters(tagForUnderAgeOfConsent: false);
 
     ConsentInformation.instance.requestConsentInfoUpdate(
@@ -252,17 +256,29 @@ class AdsService with WidgetsBindingObserver {
       () async {
         // Consent info updated successfully.
         if (await ConsentInformation.instance.isConsentFormAvailable()) {
-          await ConsentForm.loadAndShowConsentFormIfRequired((error) {
+          ConsentForm.loadAndShowConsentFormIfRequired((error) {
             if (error != null) {
               debugPrint('Consent form dismissed with error: ${error.errorCode}');
             }
+            if (!completer.isCompleted) {
+              completer.complete();
+            }
           });
+        } else {
+          if (!completer.isCompleted) {
+            completer.complete();
+          }
         }
       },
       (FormError error) {
         debugPrint('Consent info update failed: ${error.errorCode}');
+        if (!completer.isCompleted) {
+          completer.complete();
+        }
       },
     );
+
+    return completer.future;
   }
 
   // ===================== AdMob Interstitial =====================

@@ -13,6 +13,9 @@ class IapService {
   bool? _huaweiCache;
   bool _listenerAttached = false;
 
+  bool get adsRemovedCached => _adsRemovedCache ?? false;
+  bool get huaweiCached => _huaweiCache ?? false;
+
   static const String removeAdsMonthly = 'currency.syria.usd.mo';
   static const String removeAdsYearly = 'currency.syria.usd.yr';
 
