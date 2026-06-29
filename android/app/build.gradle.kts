@@ -79,6 +79,7 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-    implementation("com.google.android.gms:play-services-ads:23.0.0")
-    implementation("com.google.ads.mediation:unity:4.12.5.0")
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
+    implementation("com.unity3d.ads:unity-ads:4.13.1")
+    implementation("com.google.ads.mediation:unity:4.13.1.0")
 }
