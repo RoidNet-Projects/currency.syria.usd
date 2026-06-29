@@ -210,6 +210,9 @@ class AdsService with WidgetsBindingObserver {
         tagForChildDirectedTreatment: AppConfig.tagForChildDirectedTreatment,
         tagForUnderAgeOfConsent: AppConfig.tagForUnderAgeOfConsent,
         maxAdContentRating: AppConfig.maxAdContentRating,
+        testDeviceIds: [
+          '33623E67651AAF52AD0AE466F1246351', // Matches the test device ID used in phonewallpaper
+        ],
       ),
     );
     final status = await MobileAds.instance.initialize();
@@ -268,7 +271,20 @@ class AdsService with WidgetsBindingObserver {
     if (isHuawei) return; // UMP only applies to Google/Apple stacks.
 
     final completer = Completer<void>();
-    final params = ConsentRequestParameters(tagForUnderAgeOfConsent: false);
+    
+    // Configure debug settings for UMP to prevent "Consent info update failed: 3"
+    // on developer devices in debug mode.
+    final debugSettings = ConsentDebugSettings(
+      debugGeography: DebugGeography.debugGeographyEea,
+      testDeviceIds: [
+        '33623E67651AAF52AD0AE466F1246351', // Matches the test device ID used in phonewallpaper
+      ],
+    );
+
+    final params = ConsentRequestParameters(
+      tagForUnderAgeOfConsent: false,
+      consentDebugSettings: kDebugMode ? debugSettings : null,
+    );
 
     ConsentInformation.instance.requestConsentInfoUpdate(
       params,
@@ -290,7 +306,7 @@ class AdsService with WidgetsBindingObserver {
         }
       },
       (FormError error) {
-        debugPrint('Consent info update failed: ${error.errorCode}');
+        debugPrint('Consent info update failed: ${error.errorCode} - ${error.message}');
         if (!completer.isCompleted) {
           completer.complete();
         }
