@@ -232,7 +232,7 @@ class AdsService with WidgetsBindingObserver {
     final responses = responseInfo?.adapterResponses;
     if (responses != null && responses.isNotEmpty) {
       for (final r in responses) {
-        debugPrint('  adapter=${r.adapterClassName} latency=${r.latency}ms state=${r.adapterResponseInfo}');
+        debugPrint('  adapter=${r.adapterClassName} source=${r.adSourceName}');
       }
     }
   }
