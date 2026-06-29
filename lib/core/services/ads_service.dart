@@ -276,7 +276,7 @@ class AdsService with WidgetsBindingObserver {
     // on developer devices in debug mode.
     final debugSettings = ConsentDebugSettings(
       debugGeography: DebugGeography.debugGeographyEea,
-      testDeviceIds: [
+      testIdentifiers: [
         '33623E67651AAF52AD0AE466F1246351', // Matches the test device ID used in phonewallpaper
       ],
     );
