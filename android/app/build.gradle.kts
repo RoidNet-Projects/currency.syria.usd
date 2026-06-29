@@ -68,6 +68,8 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -79,7 +81,11 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-    implementation("com.google.android.gms:play-services-ads:23.6.0")
-    implementation("com.unity3d.ads:unity-ads:4.13.1")
-    implementation("com.google.ads.mediation:unity:4.13.1.0")
+    // NOTE: Do NOT add unity-ads or gma-mediation-unity here manually.
+    // The Flutter plugin 'gma_mediation_unity' (v1.8.0) already pulls:
+    //   - com.unity3d.ads:unity-ads:4.17.0
+    //   - com.google.ads.mediation:unity:4.18.0.0
+    //   - com.google.android.gms:play-services-ads:25.1.0
+    // Adding older versions here causes Gradle to downgrade the adapter
+    // which breaks Unity initialization in AdInspector.
 }

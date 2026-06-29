@@ -212,10 +212,29 @@ class AdsService with WidgetsBindingObserver {
         maxAdContentRating: AppConfig.maxAdContentRating,
       ),
     );
-    await MobileAds.instance.initialize();
+    final status = await MobileAds.instance.initialize();
+    status.adapterStatuses.forEach((key, value) {
+      debugPrint('====> AdMob Adapter Status: $key | Description: ${value.description} | State: ${value.state}');
+    });
     _loadInterstitialAd();
     _loadRewardedAd();
     _loadAppOpenAd(); // Pre-warm the App Open Ad for next foreground return.
+  }
+
+  /// Logs which ad network / adapter actually served the ad.
+  /// Mirrors the _logAdSource pattern from phonewallpaper's AdService.
+  void _logAdSource(Ad ad, String type) {
+    final responseInfo = ad.responseInfo;
+    final adapterName =
+        responseInfo?.loadedAdapterResponseInfo?.adSourceName ??
+        'AdMob (direct / no mediation)';
+    debugPrint('AdsService: $type loaded from → $adapterName');
+    final responses = responseInfo?.adapterResponses;
+    if (responses != null && responses.isNotEmpty) {
+      for (final r in responses) {
+        debugPrint('  adapter=${r.adapterClassName} latency=${r.latency}ms state=${r.adapterResponseInfo}');
+      }
+    }
   }
 
   Future<void> _initHuawei() async {
@@ -291,6 +310,7 @@ class AdsService with WidgetsBindingObserver {
         onAdLoaded: (ad) {
           _interstitialLoadAttempts = 0;
           _interstitialAd = ad;
+          _logAdSource(ad, 'Interstitial');
         },
         onAdFailedToLoad: (error) {
           _interstitialAd = null;
@@ -317,6 +337,7 @@ class AdsService with WidgetsBindingObserver {
         onAdLoaded: (ad) {
           _rewardedLoadAttempts = 0;
           _rewardedAd = ad;
+          _logAdSource(ad, 'Rewarded');
         },
         onAdFailedToLoad: (error) {
           _rewardedAd = null;
@@ -432,6 +453,7 @@ class AdsService with WidgetsBindingObserver {
           _appOpenLoading = false;
           _appOpenLoadAttempts = 0;
           _appOpenAd = ad;
+          _logAdSource(ad, 'AppOpen');
         },
         onAdFailedToLoad: (error) {
           _appOpenLoading = false;
