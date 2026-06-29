@@ -341,4 +341,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nBody20 => 'Your daily source for Syrian currency rates';
+
+  @override
+  String get noCurrencies => 'No currencies available.';
+
+  @override
+  String get error => 'Error';
 }

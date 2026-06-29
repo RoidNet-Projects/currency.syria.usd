@@ -112,5 +112,7 @@
   "nTitle19": "Time to Check ⏰",
   "nBody19": "A quick tap keeps you ahead of the market",
   "nTitle20": "Trusted Prices 📲",
-  "nBody20": "Your daily source for Syrian currency rates"
+  "nBody20": "Your daily source for Syrian currency rates",
+  "noCurrencies": "No currencies available.",
+  "error": "Error"
 }

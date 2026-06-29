@@ -206,7 +206,7 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
                     );
                   },
                   loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (e, st) => Center(child: Text('Error: $e')),
+                  error: (e, st) => Center(child: Text('${loc.error}: $e')),
                 ),
               ),
               const BannerAdWidget(),
@@ -314,7 +314,7 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
   }
 }
 
-class _CurrenciesList extends StatelessWidget {
+class _CurrenciesList extends StatefulWidget {
   final List<Currency> currencies;
   final bool isNewCurrency;
   final bool isDamascus;
@@ -326,15 +326,25 @@ class _CurrenciesList extends StatelessWidget {
   });
 
   @override
+  State<_CurrenciesList> createState() => _CurrenciesListState();
+}
+
+class _CurrenciesListState extends State<_CurrenciesList> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
-    if (currencies.isEmpty) {
-      return const Center(child: Text('No currencies available.'));
+    super.build(context);
+    final loc = AppLocalizations.of(context)!;
+    if (widget.currencies.isEmpty) {
+      return Center(child: Text(loc.noCurrencies));
     }
 
     // Insert an ad after every 3 currencies
     final adInterval = 3;
-    final adCount = currencies.length ~/ adInterval;
-    final itemsCount = currencies.length + adCount;
+    final adCount = widget.currencies.length ~/ adInterval;
+    final itemsCount = widget.currencies.length + adCount;
 
     return ListView.builder(
       padding: const EdgeInsets.all(16),
@@ -350,24 +360,24 @@ class _CurrenciesList extends StatelessWidget {
         final adsBefore = index ~/ (adInterval + 1);
         final currencyIndex = index - adsBefore;
 
-        if (currencyIndex >= currencies.length) {
+        if (currencyIndex >= widget.currencies.length) {
           return const SizedBox.shrink();
         }
 
-        final currency = currencies[currencyIndex];
+        final currency = widget.currencies[currencyIndex];
         return RepaintBoundary(
           child: _CurrencyCard(
             currency: currency,
-            isNewCurrency: isNewCurrency,
-            isDamascus: isDamascus,
-          ).animate().fadeIn().slideY(begin: 0.1, duration: 300.ms),
+            isNewCurrency: widget.isNewCurrency,
+            isDamascus: widget.isDamascus,
+          ),
         );
       },
     );
   }
 }
 
-class _GoldList extends StatelessWidget {
+class _GoldList extends StatefulWidget {
   final Gold gold;
   final bool isNewCurrency;
 
@@ -377,16 +387,25 @@ class _GoldList extends StatelessWidget {
   });
 
   @override
+  State<_GoldList> createState() => _GoldListState();
+}
+
+class _GoldListState extends State<_GoldList> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
     final loc = AppLocalizations.of(context)!;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _GoldCard(title: loc.gold24, karat: 24, price: gold.k24, isNewCurrency: isNewCurrency),
-        _GoldCard(title: loc.gold22, karat: 22, price: gold.k22, isNewCurrency: isNewCurrency),
-        _GoldCard(title: loc.gold21, karat: 21, price: gold.k21, isNewCurrency: isNewCurrency),
-        _GoldCard(title: loc.gold18, karat: 18, price: gold.k18, isNewCurrency: isNewCurrency),
-        _GoldCard(title: loc.gold14, karat: 14, price: gold.k14, isNewCurrency: isNewCurrency),
+        _GoldCard(title: loc.gold24, karat: 24, price: widget.gold.k24, isNewCurrency: widget.isNewCurrency),
+        _GoldCard(title: loc.gold22, karat: 22, price: widget.gold.k22, isNewCurrency: widget.isNewCurrency),
+        _GoldCard(title: loc.gold21, karat: 21, price: widget.gold.k21, isNewCurrency: widget.isNewCurrency),
+        _GoldCard(title: loc.gold18, karat: 18, price: widget.gold.k18, isNewCurrency: widget.isNewCurrency),
+        _GoldCard(title: loc.gold14, karat: 14, price: widget.gold.k14, isNewCurrency: widget.isNewCurrency),
         const SizedBox(height: 16),
         const NativeAdWidget(),
       ],

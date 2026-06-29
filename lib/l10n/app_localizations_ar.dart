@@ -340,4 +340,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get nBody20 => 'مصدرك اليومي لأسعار العملات السورية';
+
+  @override
+  String get noCurrencies => 'لا توجد عملات متاحة.';
+
+  @override
+  String get error => 'خطأ';
 }

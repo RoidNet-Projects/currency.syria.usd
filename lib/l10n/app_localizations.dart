@@ -757,6 +757,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your daily source for Syrian currency rates'**
   String get nBody20;
+
+  /// No description provided for @noCurrencies.
+  ///
+  /// In en, this message translates to:
+  /// **'No currencies available.'**
+  String get noCurrencies;
+
+  /// No description provided for @error.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get error;
 }
 
 class _AppLocalizationsDelegate
