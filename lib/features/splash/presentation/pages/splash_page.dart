@@ -4,10 +4,15 @@ import 'package:go_router/go_router.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/ads_service.dart';
 import '../../../../core/config/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/config/app_config.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -97,8 +102,125 @@ class _SplashPageState extends State<SplashPage> {
     }
 
     if (mounted) {
-      context.go(AppRoutes.home);
+      await _checkPrivacyAndNavigate();
     }
+  }
+
+  Future<void> _checkPrivacyAndNavigate() async {
+    if (!mounted) return;
+    
+    final prefs = await SharedPreferences.getInstance();
+    final accepted = prefs.getBool('privacy_accepted') ?? false;
+    
+    if (accepted) {
+      if (mounted) {
+        context.go(AppRoutes.home);
+      }
+    } else {
+      if (mounted) {
+        _showPrivacyDialog(prefs);
+      }
+    }
+  }
+
+  void _showPrivacyDialog(SharedPreferences prefs) {
+    final l10n = AppLocalizations.of(context)!;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
+        return PopScope(
+          canPop: false,
+          child: AlertDialog(
+            backgroundColor: AppColors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: AppColors.primary.withValues(alpha: 0.2)),
+            ),
+            title: Row(
+              children: [
+                const Icon(Icons.privacy_tip_outlined, color: AppColors.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.privacyDialogTitle,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.privacyDialogMessage,
+                    style: const TextStyle(color: Colors.white70, fontSize: 14, height: 1.4),
+                  ),
+                  const SizedBox(height: 20),
+                  TextButton.icon(
+                    onPressed: () async {
+                      final url = Uri.parse(AppConfig.privacyPolicyUrl);
+                      if (await canLaunchUrl(url)) {
+                        await launchUrl(url, mode: LaunchMode.externalApplication);
+                      }
+                    },
+                    icon: const Icon(Icons.open_in_new, color: AppColors.primary, size: 16),
+                    label: Text(
+                      l10n.viewPrivacyPolicy,
+                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  if (Platform.isAndroid) {
+                    SystemNavigator.pop();
+                  } else {
+                    exit(0);
+                  }
+                },
+                child: Text(
+                  l10n.privacyDialogDecline,
+                  style: const TextStyle(color: Colors.white38),
+                ),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  await prefs.setBool('privacy_accepted', true);
+                  if (dialogContext.mounted) {
+                    Navigator.of(dialogContext).pop();
+                  }
+                  if (mounted) {
+                    context.go(AppRoutes.home);
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.black87,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                ),
+                child: Text(
+                  l10n.privacyDialogAccept,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   @override

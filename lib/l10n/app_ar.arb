@@ -114,5 +114,10 @@
   "nTitle20": "أسعار موثوقة 📲",
   "nBody20": "مصدرك اليومي لأسعار العملات السورية",
   "noCurrencies": "لا توجد عملات متاحة.",
-  "error": "خطأ"
+  "error": "خطأ",
+  "privacyDialogTitle": "اتفاقية سياسة الخصوصية",
+  "privacyDialogMessage": "نحن نقدر خصوصيتك. يرجى قراءة سياسة الخصوصية والموافقة عليها لمتابعة استخدام التطبيق.",
+  "privacyDialogAccept": "موافق ومتابعة",
+  "privacyDialogDecline": "رفض وخروج",
+  "viewPrivacyPolicy": "عرض سياسة الخصوصية"
 }

@@ -769,6 +769,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Error'**
   String get error;
+
+  /// No description provided for @privacyDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy Agreement'**
+  String get privacyDialogTitle;
+
+  /// No description provided for @privacyDialogMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We value your privacy. Please read and agree to our Privacy Policy to continue using the app.'**
+  String get privacyDialogMessage;
+
+  /// No description provided for @privacyDialogAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept & Continue'**
+  String get privacyDialogAccept;
+
+  /// No description provided for @privacyDialogDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline & Exit'**
+  String get privacyDialogDecline;
+
+  /// No description provided for @viewPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'View Privacy Policy'**
+  String get viewPrivacyPolicy;
 }
 
 class _AppLocalizationsDelegate

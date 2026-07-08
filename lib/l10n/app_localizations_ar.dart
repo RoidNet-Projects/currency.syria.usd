@@ -346,4 +346,20 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get error => 'خطأ';
+
+  @override
+  String get privacyDialogTitle => 'اتفاقية سياسة الخصوصية';
+
+  @override
+  String get privacyDialogMessage =>
+      'نحن نقدر خصوصيتك. يرجى قراءة سياسة الخصوصية والموافقة عليها لمتابعة استخدام التطبيق.';
+
+  @override
+  String get privacyDialogAccept => 'موافق ومتابعة';
+
+  @override
+  String get privacyDialogDecline => 'رفض وخروج';
+
+  @override
+  String get viewPrivacyPolicy => 'عرض سياسة الخصوصية';
 }

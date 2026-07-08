@@ -114,5 +114,10 @@
   "nTitle20": "Trusted Prices 📲",
   "nBody20": "Your daily source for Syrian currency rates",
   "noCurrencies": "No currencies available.",
-  "error": "Error"
+  "error": "Error",
+  "privacyDialogTitle": "Privacy Policy Agreement",
+  "privacyDialogMessage": "We value your privacy. Please read and agree to our Privacy Policy to continue using the app.",
+  "privacyDialogAccept": "Accept & Continue",
+  "privacyDialogDecline": "Decline & Exit",
+  "viewPrivacyPolicy": "View Privacy Policy"
 }

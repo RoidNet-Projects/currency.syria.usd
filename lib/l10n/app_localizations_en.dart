@@ -347,4 +347,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get error => 'Error';
+
+  @override
+  String get privacyDialogTitle => 'Privacy Policy Agreement';
+
+  @override
+  String get privacyDialogMessage =>
+      'We value your privacy. Please read and agree to our Privacy Policy to continue using the app.';
+
+  @override
+  String get privacyDialogAccept => 'Accept & Continue';
+
+  @override
+  String get privacyDialogDecline => 'Decline & Exit';
+
+  @override
+  String get viewPrivacyPolicy => 'View Privacy Policy';
 }
