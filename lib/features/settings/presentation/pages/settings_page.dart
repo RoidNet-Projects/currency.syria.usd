@@ -14,6 +14,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/config/app_routes.dart';
 import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/services/notification_service.dart';
+import '../../../../core/services/iap_service.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -242,9 +243,21 @@ class SettingsPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16.0),
         children: [
-          _PremiumCard(l10n: l10n),
-          
-          const SizedBox(height: 24),
+          FutureBuilder<bool>(
+            future: IapService().isHuaweiDevice(),
+            builder: (context, snapshot) {
+              if (snapshot.data == true) {
+                return const SizedBox.shrink();
+              }
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _PremiumCard(l10n: l10n),
+                  const SizedBox(height: 24),
+                ],
+              );
+            },
+          ),
           _SectionHeader(title: l10n.general),
           const _NotificationsSection(),
           _SettingsTile(
