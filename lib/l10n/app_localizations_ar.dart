@@ -24,7 +24,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get feedback => 'لدي اقتراح';
 
   @override
-  String get ourApps => 'تطبيقاتنا';
+  String get ourApps => 'تطبيقاتنا الأخرى';
 
   @override
   String get shareApp => 'شارك التطبيق';
