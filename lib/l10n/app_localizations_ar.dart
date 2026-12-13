@@ -64,7 +64,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get oldCurrency => 'العملة القديمة';
 
   @override
-  String get newCurrency => 'العملة الجديدة (/100)';
+  String get newCurrency => 'العملة الجديدة (/١٠٠)';
 
   @override
   String get buy => 'شراء';
@@ -115,19 +115,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lastUpdated => 'آخر تحديث';
 
   @override
-  String get gold24 => 'ذهب عيار 24';
+  String get gold24 => 'ذهب عيار ٢٤';
 
   @override
-  String get gold22 => 'ذهب عيار 22';
+  String get gold22 => 'ذهب عيار ٢٢';
 
   @override
-  String get gold21 => 'ذهب عيار 21';
+  String get gold21 => 'ذهب عيار ٢١';
 
   @override
-  String get gold18 => 'ذهب عيار 18';
+  String get gold18 => 'ذهب عيار ١٨';
 
   @override
-  String get gold14 => 'ذهب عيار 14';
+  String get gold14 => 'ذهب عيار ١٤';
 
   @override
   String get contactDeveloper => 'تواصل مع المطور';
@@ -231,7 +231,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nTitle02 => 'أسعار الذهب اليوم 🥇';
 
   @override
-  String get nBody02 => 'أسعار الذهب عيار 21 و22 و24 جاهزة للعرض';
+  String get nBody02 => 'أسعار الذهب عيار ٢١ و٢٢ و٢٤ جاهزة للعرض';
 
   @override
   String get nTitle03 => 'أسعار صرف محدّثة 💱';
