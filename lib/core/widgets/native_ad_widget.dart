@@ -67,7 +67,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> with AutomaticKeepAlive
         mainBackgroundColor: AppColors.surface,
         cornerRadius: 12.0,
       ),
-      request: const AdRequest(),
+      request: const AdRequest(nonPersonalizedAds: true),
       listener: NativeAdListener(
         onAdLoaded: (ad) {
           if (mounted) {

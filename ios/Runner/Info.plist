@@ -210,8 +210,6 @@
 		<true/>
 	</dict>
 	<!-- App Tracking Transparency (iOS 14+) -->
-	<key>NSUserTrackingUsageDescription</key>
-	<string>This identifier will be used to deliver personalized ads to you.</string>
 	<!-- Unity Ads Game ID for mediation adapter -->
 	<key>UnityAdsGameId</key>
 	<string>6140489</string>

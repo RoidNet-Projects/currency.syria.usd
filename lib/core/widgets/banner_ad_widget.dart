@@ -92,7 +92,7 @@ class _BannerAdWidgetState extends State<BannerAdWidget>
 
     _bannerAd = BannerAd(
       adUnitId: AdsService.bannerAdUnitId,
-      request: const AdRequest(),
+      request: const AdRequest(nonPersonalizedAds: true),
       size: AdSize.banner,
       listener: BannerAdListener(
         onAdLoaded: (ad) {

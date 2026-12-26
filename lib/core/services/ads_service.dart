@@ -65,11 +65,6 @@ class AdsService with WidgetsBindingObserver {
   // ===================== Ad Unit IDs (AdMob) =====================
 
   static String get bannerAdUnitId {
-    if (kDebugMode || AppConfig.forceTestAds) {
-      return Platform.isAndroid
-          ? 'ca-app-pub-3940256099942544/6300978111'
-          : 'ca-app-pub-3940256099942544/2934735716';
-    }
     if (Platform.isAndroid) {
       return 'ca-app-pub-1953373847953177/9738678238';
     } else if (Platform.isIOS) {
@@ -79,11 +74,6 @@ class AdsService with WidgetsBindingObserver {
   }
 
   static String get interstitialAdUnitId {
-    if (kDebugMode || AppConfig.forceTestAds) {
-      return Platform.isAndroid
-          ? 'ca-app-pub-3940256099942544/1033173712'
-          : 'ca-app-pub-3940256099942544/4411468910';
-    }
     if (Platform.isAndroid) {
       return 'ca-app-pub-1953373847953177/8425596560';
     } else if (Platform.isIOS) {
@@ -93,11 +83,6 @@ class AdsService with WidgetsBindingObserver {
   }
 
   static String get rewardedAdUnitId {
-    if (kDebugMode || AppConfig.forceTestAds) {
-      return Platform.isAndroid
-          ? 'ca-app-pub-3940256099942544/5224354917'
-          : 'ca-app-pub-3940256099942544/1712485313';
-    }
     if (Platform.isAndroid) {
       return 'ca-app-pub-1953373847953177/1275644524';
     } else if (Platform.isIOS) {
@@ -107,11 +92,6 @@ class AdsService with WidgetsBindingObserver {
   }
 
   static String get nativeAdUnitId {
-    if (kDebugMode || AppConfig.forceTestAds) {
-      return Platform.isAndroid
-          ? 'ca-app-pub-3940256099942544/2247696110'
-          : 'ca-app-pub-3940256099942544/3986694573';
-    }
     if (Platform.isAndroid) {
       return 'ca-app-pub-1953373847953177/6310569114';
     } else if (Platform.isIOS) {
@@ -121,11 +101,6 @@ class AdsService with WidgetsBindingObserver {
   }
 
   static String get appOpenAdUnitId {
-    if (kDebugMode || AppConfig.forceTestAds) {
-      return Platform.isAndroid
-          ? 'ca-app-pub-3940256099942544/9257395921'
-          : 'ca-app-pub-3940256099942544/5575463023';
-    }
     if (Platform.isAndroid) {
       return 'ca-app-pub-1953373847953177/3049096470';
     } else if (Platform.isIOS) {
@@ -321,7 +296,7 @@ class AdsService with WidgetsBindingObserver {
   void _loadInterstitialAd() {
     InterstitialAd.load(
       adUnitId: interstitialAdUnitId,
-      request: const AdRequest(),
+      request: const AdRequest(nonPersonalizedAds: true),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
           _interstitialLoadAttempts = 0;
@@ -348,7 +323,7 @@ class AdsService with WidgetsBindingObserver {
   void _loadRewardedAd() {
     RewardedAd.load(
       adUnitId: rewardedAdUnitId,
-      request: const AdRequest(),
+      request: const AdRequest(nonPersonalizedAds: true),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) {
           _rewardedLoadAttempts = 0;
@@ -462,7 +437,7 @@ class AdsService with WidgetsBindingObserver {
     _appOpenLoading = true;
     AppOpenAd.load(
       adUnitId: appOpenAdUnitId,
-      request: const AdRequest(),
+      request: const AdRequest(nonPersonalizedAds: true),
       adLoadCallback: AppOpenAdLoadCallback(
         onAdLoaded: (ad) {
           _appOpenLoadTime = DateTime.now();

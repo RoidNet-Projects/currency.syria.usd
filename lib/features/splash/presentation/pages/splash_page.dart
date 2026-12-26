@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/services.dart';
@@ -61,16 +60,8 @@ class _SplashPageState extends State<SplashPage> {
 
       // iOS App Tracking Transparency (ATT) — must be requested BEFORE ad init
       // and AFTER the app is fully active (Apple requirement).
-      if (Platform.isIOS) {
-        try {
-          // Wait for the app to be active before prompting.
-          await Future.delayed(const Duration(milliseconds: 1200));
-          await AppTrackingTransparency.requestTrackingAuthorization();
-        } catch (e) {
-          // ATT not available (e.g. iOS < 14).
-          debugPrint('ATT request failed: $e');
-        }
-      }
+      // No App Tracking Transparency prompt: this app requests
+      // non-personalised ads only, so there is nothing to ask to track.
 
       // Request UMP consent (GDPR / EEA) BEFORE initializing any ad SDK.
       // No-op on HMS-only devices.
