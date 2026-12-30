@@ -12,7 +12,6 @@ class AppConfig {
 
   static const bool supportsHuawei = true;
   static const bool isReligiousApp = false;
-  static const bool forceTestAds = false; // Set to false before publishing to Google Play/App Store
 
   // ---- Audience targeting (COPPA / TFUA) ----
   // This app targets a general / mature audience (18+).
@@ -41,7 +40,7 @@ class AppConfig {
   static const String huaweiNativeAdSlotId = 'o158o3s2er';
   static const String huaweiSplashAdSlotId = 'h8dt80bu23';
   static const String huaweiPublisherId = '30090000039784937';
-  // Official Huawei test slot IDs (used automatically in debug / forceTestAds).
+  // Official Huawei test slot IDs (debug builds only, never release).
   static const String huaweiTestBannerSlot = 'testw6vs28auh3';
   static const String huaweiTestInterstitialSlot = 'teste9ih9j0rc3';
   static const String huaweiTestRewardedSlot = 'testx9dtbbwjg4';
