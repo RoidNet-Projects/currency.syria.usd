@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -u
+APK="$1"; OUT="$2"; PKG=com.roidnet.currency.syria.usd
+mkdir -p "$OUT"
+adb wait-for-device
+adb shell settings put global window_animation_scale 0 || true
+adb shell settings put global transition_animation_scale 0 || true
+adb shell settings put global animator_duration_scale 0 || true
+adb install -r "$APK" | tee "$OUT/install.txt"
+adb logcat -c || true
+shot(){ adb exec-out screencap -p > "$OUT/$1.png" || true; echo "shot $1 $(date -u +%H:%M:%S)"; }
+dump(){ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1 || true; }
+tap_text(){ python3 - "$OUT/$1.xml" "$2" <<'PY'
+import sys,re
+try: xml=open(sys.argv[1],encoding='utf-8',errors='replace').read()
+except: sys.exit(1)
+for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',xml):
+    if sys.argv[2].lower() in m.group(1).lower():
+        x=(int(m.group(2))+int(m.group(4)))//2; y=(int(m.group(3))+int(m.group(5)))//2
+        print(x,y); break
+PY
+}
+echo "=== launch cold ==="
+adb shell am start -n $PKG/.MainActivity
+sleep 14; shot 01-after-launch; dump ui1
+# privacy dialog accept (EN/AR variants) if present
+for t in Accept Agree Continue "موافق" "قبول" "أوافق"; do
+  XY=$(tap_text ui1 "$t" || true); if [ -n "${XY:-}" ]; then echo "tap accept $t $XY"; adb shell input tap $XY; break; fi
+done
+sleep 10; shot 02-home; dump ui2
+echo "=== scroll list (native slots) ==="
+for i in 1 2 3; do adb shell input swipe 540 1800 540 700 400; sleep 4; done
+shot 03-scrolled
+adb shell input swipe 540 700 540 1800 400; sleep 3
+echo "=== tab taps ==="
+# tabs are near top; tap right/center/left tab areas based on 1080 width
+adb shell input tap 850 330; sleep 8; shot 04-tab2
+adb shell input tap 540 330; sleep 8; shot 05-tab3
+adb shell input tap 220 330; sleep 6; shot 06-tab1
+echo "=== background 35s + resume (app open) ==="
+adb shell input keyevent HOME; sleep 35
+adb shell am start -n $PKG/.MainActivity; sleep 10; shot 07-resume
+echo "=== rewarded entry search in UI ==="
+dump ui3; grep -oiE 'reward|watch|video|فيديو|شاهد' "$OUT/ui3.xml" | sort | uniq -c || echo "no rewarded entry text on home"
+adb logcat -d > "$OUT/logcat.txt" || true
+echo "=== COUNTS loads vs shows ==="
+for p in "AdsService: Interstitial loaded" "AdsService: Rewarded loaded" "AdsService: AppOpen loaded" "BannerAdWidget: Loading banner" "BannerAdWidget: Loaded" "BannerAdWidget: Failed" "NativeAdWidget failed" "Ad failed to load" "onAdShowedFullScreenContent" "InterstitialAd shown" "RewardedAd shown" "AppOpenAd shown" "FATAL EXCEPTION"; do
+  printf '%s = %s\n' "$p" "$(grep -c "$p" "$OUT/logcat.txt" || true)"
+done
+grep -E "AdsService|BannerAdWidget|NativeAdWidget|Consent|UMP" "$OUT/logcat.txt" | tail -n 80 || true
+adb shell dumpsys package $PKG | grep -E "versionName|versionCode" | head -4 || true
+echo "EMU_DONE"
