@@ -22,14 +22,11 @@ PY
 }
 echo "=== launch cold ==="
 adb shell am start -n $PKG/.MainActivity
-sleep 14; shot 01-after-launch
-for attempt in 1 2 3; do
-  dump ui1
-  XY=$(tap_text ui1 "Accept" || true)
-  if [ -n "${XY:-}" ]; then echo "tap accept $XY attempt $attempt"; adb shell input tap $XY; sleep 4; break; fi
-  sleep 5
-done
-sleep 10; shot 02-home; dump ui2
+sleep 40; shot 01-after-launch; dump ui1
+# Privacy dialog Accept button (fixed position on pixel_6 1080x2400;
+# Flutter text is not exposed to uiautomator).
+adb shell input tap 705 1485; echo "tap accept fixed 705 1485"
+sleep 12; shot 02-home; dump ui2
 echo "=== scroll list (native slots) ==="
 for i in 1 2 3; do adb shell input swipe 540 1800 540 700 400; sleep 4; done
 shot 03-scrolled
