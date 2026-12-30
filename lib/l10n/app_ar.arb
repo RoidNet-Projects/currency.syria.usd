@@ -56,7 +56,6 @@
   "rateAppNo": "اقتراحات",
   "crypto": "العملات الرقمية",
   "huaweiNotSupported": "هذه الميزة غير مدعومة على أجهزة هواوي.",
-
   "notificationsDesc": "تذكيرات يومية  للاطلاع على الأسعار",
   "notifFrequency": "التكرار",
   "freqOnce": "مرة يومياً",
@@ -67,12 +66,10 @@
   "notifSoftLater": "ليس الآن",
   "notifGrantedMsg": "تم تفعيل الإشعارات ✅",
   "notifDeniedMsg": "الإشعارات معطّلة. يمكنك تفعيلها لاحقاً من الإعدادات.",
-
   "notifTime": "الوقت",
   "notifTimeFirst": "التذكير الأول",
   "notifTimeSecond": "التذكير الثاني",
   "notifTest": "إرسال إشعار تجريبي",
-
   "nTitle01": "سعر الدولار اليوم 💵",
   "nBody01": "تحقق من سعر الدولار مقابل الليرة السورية الآن",
   "nTitle02": "أسعار الذهب اليوم 🥇",
@@ -119,5 +116,8 @@
   "privacyDialogMessage": "نحن نقدر خصوصيتك. يرجى قراءة سياسة الخصوصية والموافقة عليها لمتابعة استخدام التطبيق.",
   "privacyDialogAccept": "موافق ومتابعة",
   "privacyDialogDecline": "رفض وخروج",
-  "viewPrivacyPolicy": "عرض سياسة الخصوصية"
+  "viewPrivacyPolicy": "عرض سياسة الخصوصية",
+  "rewardedHideEntry": "شاهد فيديو لإخفاء الإعلانات 24 ساعة",
+  "rewardedHideDone": "تم إخفاء الإعلانات لمدة 24 ساعة.",
+  "rewardedHideFailed": "لا يوجد فيديو جاهز الآن. حاول مرة أخرى لاحقًا."
 }
