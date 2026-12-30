@@ -22,10 +22,12 @@ PY
 }
 echo "=== launch cold ==="
 adb shell am start -n $PKG/.MainActivity
-sleep 14; shot 01-after-launch; dump ui1
-# privacy dialog accept (EN/AR variants) if present
-for t in Accept Agree Continue "موافق" "قبول" "أوافق"; do
-  XY=$(tap_text ui1 "$t" || true); if [ -n "${XY:-}" ]; then echo "tap accept $t $XY"; adb shell input tap $XY; break; fi
+sleep 14; shot 01-after-launch
+for attempt in 1 2 3; do
+  dump ui1
+  XY=$(tap_text ui1 "Accept" || true)
+  if [ -n "${XY:-}" ]; then echo "tap accept $XY attempt $attempt"; adb shell input tap $XY; sleep 4; break; fi
+  sleep 5
 done
 sleep 10; shot 02-home; dump ui2
 echo "=== scroll list (native slots) ==="
