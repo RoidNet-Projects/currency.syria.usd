@@ -8,7 +8,7 @@ adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
 adb install -r "$APK" | tee "$OUT/install.txt"
 adb logcat -c || true
-shot(){ adb exec-out screencap -p > "$OUT/$1.png" || true; echo "shot $1 $(date -u +%H:%M:%S)"; }
+shot(){ timeout 20 adb exec-out screencap -p > "$OUT/$1.png" || true; echo "shot $1 $(date -u +%H:%M:%S)"; }
 dump(){ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1 || true; }
 tap_text(){ python3 - "$OUT/$1.xml" "$2" <<'PY'
 import sys,re
