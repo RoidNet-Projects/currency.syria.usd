@@ -14,6 +14,7 @@ import '../../../../core/widgets/banner_ad_widget.dart';
 import '../../../../core/widgets/native_ad_widget.dart';
 import '../../../../core/providers/connection_provider.dart';
 import '../../../../core/services/ads_service.dart';
+import '../../../../core/services/iap_service.dart';
 import '../../domain/models/currency_utils.dart';
 
 import '../../../../core/widgets/syrian_flag_widget.dart';
@@ -99,8 +100,9 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
       _tabController = TabController(length: _currentLength, vsync: this, initialIndex: 0);
       _tabController!.addListener(() {
         if (_tabController!.indexIsChanging) return;
-        // Interstitial on tab change is allowed but frequency-capped inside
-        // AdsService (2-minute cooldown) to stay AdMob-policy compliant.
+        // First real engagement loads fullscreen ads near their show;
+        // interstitial itself is frequency-capped inside AdsService.
+        AdsService().markEngaged();
         AdsService().showInterstitialAd();
       });
     }
@@ -209,6 +211,7 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
                   error: (e, st) => Center(child: Text('${loc.error}: $e')),
                 ),
               ),
+              const _RewardedHideEntry(),
               const BannerAdWidget(),
             ],
           ),
@@ -721,6 +724,10 @@ class _CurrencyCard extends StatelessWidget {
   }
 
   void _showCalculatorBottomSheet(BuildContext context, Currency currency, CurrencyRate rate, bool isNewCurrency) {
+    // Opening the calculator is engagement: load the interstitial now so
+    // it is ready at the natural break when the sheet closes.
+    AdsService().markEngaged();
+    AdsService().prepareInterstitial();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1275,3 +1282,61 @@ class _OldNewCurrencyConverterState extends State<_OldNewCurrencyConverter> {
 }
 
 
+
+
+/// Rewarded entry, visible on home before any limit. Tapping it is the
+/// only moment a rewarded ad loads; watching it hides all ads for
+/// 24 hours. Hidden completely for Pro / while the hide is active.
+class _RewardedHideEntry extends StatefulWidget {
+  const _RewardedHideEntry();
+  @override
+  State<_RewardedHideEntry> createState() => _RewardedHideEntryState();
+}
+
+class _RewardedHideEntryState extends State<_RewardedHideEntry> {
+  bool _busy = false;
+
+  Future<void> _watch() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final loc = AppLocalizations.of(context)!;
+    await AdsService().showRewardedAd((granted) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(granted ? loc.rewardedHideDone : loc.rewardedHideFailed),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    return ValueListenableBuilder<bool>(
+      valueListenable: IapService().adsRemovedNotifier,
+      builder: (context, adsRemoved, _) {
+        if (adsRemoved) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: OutlinedButton.icon(
+            onPressed: _busy ? null : _watch,
+            icon: _busy
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.play_circle_outline, size: 20),
+            label: Text(
+              loc.rewardedHideEntry,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
