@@ -189,7 +189,7 @@ class AdsService with WidgetsBindingObserver {
                 AppConfig.tagForChildDirectedTreatment,
             tagForUnderAgeOfConsent: AppConfig.tagForUnderAgeOfConsent,
             maxAdContentRating: AppConfig.maxAdContentRating,
-            // No testDeviceIds: release must never carry a test device.
+            // Release must never carry a test device id.
           ),
         );
         await MobileAds.instance.initialize();
