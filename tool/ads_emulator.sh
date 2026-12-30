@@ -28,6 +28,7 @@ sleep 40; shot 01-after-launch; dump ui1
 adb shell input tap 320 1360; echo "tap ANR Wait if present"; sleep 3
 adb shell input tap 705 1485; echo "tap accept fixed 705 1485"
 sleep 12; shot 02-home; dump ui2
+adb shell input tap 348 1527; echo "tap notification Not now"; sleep 3; shot 02b-home-clear
 echo "=== scroll list (native slots) ==="
 for i in 1 2 3; do adb shell input swipe 540 1800 540 700 400; sleep 4; done
 shot 03-scrolled
@@ -46,7 +47,7 @@ XY=""
 for t in "Watch a video" "شاهد فيديو"; do
   XY=$(tap_text ui3 "$t" || true); if [ -n "${XY:-}" ]; then echo "tap rewarded $t $XY"; adb shell input tap $XY; break; fi
 done
-if [ -z "${XY:-}" ]; then echo "tap rewarded fixed fallback 540 1980"; adb shell input tap 540 1980; fi
+if [ -z "${XY:-}" ]; then echo "tap rewarded fixed fallback 540 2005"; adb shell input tap 540 2005; fi
 sleep 18; shot 08-rewarded
 adb shell input keyevent BACK; sleep 3; shot 09-after-rewarded-back
 echo "=== double back to exit ==="
