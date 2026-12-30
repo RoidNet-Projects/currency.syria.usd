@@ -13,11 +13,11 @@ on:
       version_name:
         description: 'Version name (e.g. 1.0.0)'
         required: true
-        default: '1.0.0'
+        default: '1.0.1'
       version_code:
         description: 'Version code (e.g. 1)'
         required: true
-        default: '1'
+        default: '4'
       build_type:
         description: 'Target Build Format'
         required: true
@@ -161,6 +161,7 @@ jobs:
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           TELEGRAM_SESSION: ${{ secrets.TELEGRAM_SESSION }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          APP_MATCH: ${{ github.event.repository.name }}
         run: |
           pip install --quiet telethon
           APK_PATH="build/app/outputs/apk/release/app-armeabi-v7a-release.apk"
@@ -169,7 +170,7 @@ jobs:
             exit 1
           fi
           python .github/scripts/send_to_telegram.py "$APK_PATH" \
-            "🚀 ${{ github.event.repository.name }} v${{ github.event.inputs.version_name }}+${{ github.event.inputs.version_code }}"
+            "🚀 ${{ github.event.repository.name }} v${{ github.event.inputs.version_name }}+${{ github.event.inputs.version_code }} — Muse"
 
       # --- Notify on build FAILURE (short message, no logs) ---
       - name: Set up Python (on failure)
