@@ -1,97 +1,116 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:huawei_ads/huawei_ads.dart' as hw;
 import '../services/ads_service.dart';
 import '../services/iap_service.dart';
-import '../theme/app_colors.dart';
 
-/// A native ad slot.
-///
-/// This widget loads its own NativeAd and is kept alive by AutomaticKeepAliveClientMixin.
-/// This prevents AdMob from rejecting multiple concurrent ad requests (which happens
-/// when preloading a large pool at app startup) and fixes the issue where native ads
-/// never appear.
+/// Native ad slot that loads only when it is near the viewport.
+/// Before: every slot in every tab loaded in initState and retried 5x
+/// (AdMob native: 49,362 requests / 724 impressions in 7 days).
+/// Renders through the app's own "listTile" factory (MediaView + Ad
+/// badge) on Android and iOS. Collapses when unfilled or Pro.
 class NativeAdWidget extends StatefulWidget {
   const NativeAdWidget({super.key});
-
   @override
   State<NativeAdWidget> createState() => _NativeAdWidgetState();
 }
 
-class _NativeAdWidgetState extends State<NativeAdWidget> with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-  
+class _NativeAdWidgetState extends State<NativeAdWidget> {
   NativeAd? _ad;
-  bool _isLoaded = false;
-  bool _adsRemoved = false;
-  bool _isHuawei = false;
-
-  int _retryAttempts = 0;
-  final IapService _iapService = IapService();
+  bool _loaded = false;
+  bool _loading = false;
+  bool _attempted = false;
+  bool _retried = false;
+  bool? _isHuawei;
+  ScrollPosition? _scrollPosition;
+  Timer? _retryTimer;
 
   @override
   void initState() {
     super.initState();
-    _checkStateAndLoad();
+    IapService().adsRemovedNotifier.addListener(_onRemovedChanged);
+    AdsService().isHuaweiPath().then((v) {
+      if (mounted) setState(() => _isHuawei = v);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeLoad());
   }
 
-  Future<void> _checkStateAndLoad() async {
-    final adsService = AdsService();
-    if (adsService.isInitialized) {
-      if (!mounted) return;
-      setState(() {
-        _adsRemoved = adsService.adsRemoved;
-        _isHuawei = adsService.isHuawei;
-      });
-      if (_adsRemoved || _isHuawei) return;
-      _loadNativeAd();
-    } else {
-      final removed = await _iapService.isAdsRemoved();
-      final huawei = await _iapService.isHuaweiDevice();
-      if (!mounted) return;
-      setState(() {
-        _adsRemoved = removed;
-        _isHuawei = huawei;
-      });
-      if (removed || huawei) return;
-      _loadNativeAd();
+  void _onRemovedChanged() {
+    if (IapService().adsRemovedCached) {
+      _retryTimer?.cancel();
+      _ad?.dispose();
+      _ad = null;
+      if (mounted) setState(() => _loaded = false);
     }
   }
 
-  void _loadNativeAd() {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position != _scrollPosition) {
+      _scrollPosition?.removeListener(_maybeLoad);
+      _scrollPosition = position;
+      _scrollPosition?.addListener(_maybeLoad);
+    }
+  }
+
+  @override
+  void dispose() {
+    IapService().adsRemovedNotifier.removeListener(_onRemovedChanged);
+    _scrollPosition?.removeListener(_maybeLoad);
+    _retryTimer?.cancel();
+    _ad?.dispose();
+    super.dispose();
+  }
+
+  bool get _nearViewport {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return false;
+    final origin = box.localToGlobal(Offset.zero);
+    final size = MediaQuery.of(context).size;
+    // On the visible tab (not a neighbouring TabBarView page) and within
+    // one screen below the fold (or already visible).
+    return origin.dx > -size.width * 0.5 &&
+        origin.dx < size.width * 0.9 &&
+        origin.dy < size.height * 1.2 &&
+        origin.dy > -400;
+  }
+
+  void _maybeLoad() {
+    if (!mounted || _attempted || _loading || _loaded) return;
+    if (IapService().adsRemovedCached || _isHuawei == true) return;
+    if (_nearViewport) {
+      _attempted = true;
+      _load();
+    }
+  }
+
+  void _load() {
+    if (_loading || _loaded || IapService().adsRemovedCached) return;
+    _loading = true;
+    debugPrint('ADS_LOAD_START format=native');
     _ad = NativeAd(
       adUnitId: AdsService.nativeAdUnitId,
-      nativeTemplateStyle: NativeTemplateStyle(
-        templateType: TemplateType.small,
-        mainBackgroundColor: AppColors.surface,
-        cornerRadius: 12.0,
-      ),
+      factoryId: 'listTile',
       request: const AdRequest(nonPersonalizedAds: true),
       listener: NativeAdListener(
         onAdLoaded: (ad) {
-          if (mounted) {
-            setState(() {
-              _isLoaded = true;
-              _retryAttempts = 0;
-            });
-          }
+          _loading = false;
+          debugPrint('ADS_LOADED format=native');
+          if (mounted) setState(() => _loaded = true);
         },
         onAdFailedToLoad: (ad, error) {
-          debugPrint('NativeAdWidget failed to load: $error');
+          _loading = false;
           ad.dispose();
           _ad = null;
-          if (mounted) {
-            setState(() {
-              _isLoaded = false;
-            });
-            _retryAttempts++;
-            if (_retryAttempts > 5) return;
-            final delaySeconds = [4, 8, 16, 32, 64][_retryAttempts - 1];
-            Future.delayed(Duration(seconds: delaySeconds), () {
-              if (mounted) {
-                _loadNativeAd();
-              }
+          debugPrint('ADS_FAILED format=native code=${error.code}');
+          if (mounted) setState(() => _loaded = false);
+          if (!_retried && !IapService().adsRemovedCached) {
+            _retried = true;
+            _retryTimer = Timer(const Duration(seconds: 90), () {
+              if (mounted && _nearViewport) _load();
             });
           }
         },
@@ -100,19 +119,9 @@ class _NativeAdWidgetState extends State<NativeAdWidget> with AutomaticKeepAlive
   }
 
   @override
-  void dispose() {
-    _ad?.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    super.build(context);
-    if (_adsRemoved) return const SizedBox.shrink();
-
-    if (_isHuawei) {
-      // On HMS devices, fall back to a Huawei banner (Petal Ads) in place of
-      // native to keep revenue flowing inside the lists.
+    if (IapService().adsRemovedCached) return const SizedBox.shrink();
+    if (_isHuawei == true) {
       return Container(
         height: 100,
         margin: const EdgeInsets.symmetric(vertical: 8),
@@ -125,17 +134,16 @@ class _NativeAdWidgetState extends State<NativeAdWidget> with AutomaticKeepAlive
         ),
       );
     }
-
-    if (_isLoaded && _ad != null) {
+    if (_loaded && _ad != null) {
       return Container(
         width: double.infinity,
-        height: 90,
+        height: 260,
         margin: const EdgeInsets.symmetric(vertical: 8),
-        alignment: Alignment.center,
         child: AdWidget(ad: _ad!),
       );
     }
-    // No ad available right now — collapse the slot to nothing.
-    return const SizedBox.shrink();
+    // Keep a 1px anchor so viewport distance can be measured; no blank
+    // reserved box is shown to the user.
+    return const SizedBox(height: 1);
   }
 }

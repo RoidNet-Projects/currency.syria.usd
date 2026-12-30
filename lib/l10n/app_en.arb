@@ -56,7 +56,6 @@
   "rateAppNo": "Suggestions",
   "crypto": "Cryptocurrencies",
   "huaweiNotSupported": "This feature is not supported on Huawei devices.",
-
   "notificationsDesc": "Gentle daily reminders to check prices",
   "notifFrequency": "Frequency",
   "freqOnce": "Once a day",
@@ -67,12 +66,10 @@
   "notifSoftLater": "Not now",
   "notifGrantedMsg": "Notifications enabled ✅",
   "notifDeniedMsg": "Notifications are turned off. You can enable them later from Settings.",
-
   "notifTime": "Time",
   "notifTimeFirst": "First reminder",
   "notifTimeSecond": "Second reminder",
   "notifTest": "Send a test notification",
-
   "nTitle01": "Today's Dollar Rate 💵",
   "nBody01": "Check the USD rate against the Syrian pound right now",
   "nTitle02": "Gold Prices Today 🥇",
@@ -119,5 +116,8 @@
   "privacyDialogMessage": "We value your privacy. Please read and agree to our Privacy Policy to continue using the app.",
   "privacyDialogAccept": "Accept & Continue",
   "privacyDialogDecline": "Decline & Exit",
-  "viewPrivacyPolicy": "View Privacy Policy"
+  "viewPrivacyPolicy": "View Privacy Policy",
+  "rewardedHideEntry": "Watch a video, hide ads for 24 hours",
+  "rewardedHideDone": "Done. Ads are hidden for 24 hours.",
+  "rewardedHideFailed": "No video is ready now. Try again later."
 }

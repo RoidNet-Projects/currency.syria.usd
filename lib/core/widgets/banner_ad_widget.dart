@@ -5,145 +5,102 @@ import 'package:huawei_ads/huawei_ads.dart' as hw;
 import '../services/ads_service.dart';
 import '../services/iap_service.dart';
 
-/// A resilient banner ad widget.
-///
-/// Improvements over previous version (ported from phonewallpaper pattern):
-///  - [WidgetsBindingObserver]: reloads banner when app returns to foreground.
-///  - [_logAdSource]: logs which ad network / adapter served the ad.
-///  - Retry capped at 5 attempts with exponential back-off.
-///  - Properly disposes old banner before creating a new one.
+/// Adaptive anchored banner above the bottom area. Collapses to nothing
+/// while loading / no-fill / Pro. One load, at most one spaced retry —
+/// the old widget retried 5x and reset the counter on every resume
+/// (AdMob banner: 22,405 requests / 748 impressions in 7 days).
 class BannerAdWidget extends StatefulWidget {
   const BannerAdWidget({super.key});
-
   @override
   State<BannerAdWidget> createState() => _BannerAdWidgetState();
 }
 
-class _BannerAdWidgetState extends State<BannerAdWidget>
-    with WidgetsBindingObserver {
+class _BannerAdWidgetState extends State<BannerAdWidget> {
   BannerAd? _bannerAd;
-  bool _isLoaded = false;
-  bool _adsRemoved = false;
-  bool _isHuawei = false;
-
-  int _retryAttempts = 0;
-  static const int _maxRetries = 5;
+  AdSize? _adSize;
+  bool _loaded = false;
+  bool _loading = false;
+  bool _attempted = false;
+  bool _retried = false;
+  bool? _isHuawei;
   Timer? _retryTimer;
-
-  final IapService _iapService = IapService();
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _checkStateAndLoad();
+    IapService().adsRemovedNotifier.addListener(_onRemovedChanged);
+    AdsService().isHuaweiPath().then((v) {
+      if (mounted) setState(() => _isHuawei = v);
+    });
+  }
+
+  void _onRemovedChanged() {
+    if (IapService().adsRemovedCached) {
+      _retryTimer?.cancel();
+      _bannerAd?.dispose();
+      _bannerAd = null;
+      if (mounted) setState(() => _loaded = false);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_attempted) {
+      _attempted = true;
+      _load();
+    }
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    IapService().adsRemovedNotifier.removeListener(_onRemovedChanged);
     _retryTimer?.cancel();
     _bannerAd?.dispose();
     super.dispose();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Reload banner when app comes back to foreground and no ad is visible.
-    if (state == AppLifecycleState.resumed && !_isLoaded && !_adsRemoved && !_isHuawei) {
-      debugPrint('BannerAdWidget: App resumed, reloading banner...');
-      _retryAttempts = 0;
-      _retryTimer?.cancel();
-      _loadBannerAd();
-    }
-  }
-
-  Future<void> _checkStateAndLoad() async {
-    final adsService = AdsService();
-    if (adsService.isInitialized) {
-      if (!mounted) return;
-      setState(() {
-        _adsRemoved = adsService.adsRemoved;
-        _isHuawei = adsService.isHuawei;
-      });
-      if (_adsRemoved || _isHuawei) return;
-      _loadBannerAd();
-    } else {
-      final removed = await _iapService.isAdsRemoved();
-      final huawei = await _iapService.isHuaweiDevice();
-      if (!mounted) return;
-      setState(() {
-        _adsRemoved = removed;
-        _isHuawei = huawei;
-      });
-      if (removed || huawei) return;
-      _loadBannerAd();
-    }
-  }
-
-  void _loadBannerAd() {
-    if (_retryAttempts > _maxRetries) return;
-
-    // Dispose old banner before creating a new one.
-    _bannerAd?.dispose();
-    _bannerAd = null;
-
-    debugPrint('BannerAdWidget: Loading banner (attempt $_retryAttempts)...');
-
+  Future<void> _load() async {
+    if (_loading || _loaded || IapService().adsRemovedCached) return;
+    final width = MediaQuery.of(context).size.width.truncate();
+    final size =
+        await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
+    if (!mounted || size == null) return;
+    _loading = true;
+    _adSize = size;
+    debugPrint('ADS_LOAD_START format=banner size=${size.width}x${size.height}');
     _bannerAd = BannerAd(
       adUnitId: AdsService.bannerAdUnitId,
       request: const AdRequest(nonPersonalizedAds: true),
-      size: AdSize.banner,
+      size: size,
       listener: BannerAdListener(
         onAdLoaded: (ad) {
-          if (mounted) {
-            setState(() {
-              _isLoaded = true;
-              _retryAttempts = 0;
-            });
-            _logAdSource(ad);
-          }
+          _loading = false;
+          debugPrint('ADS_LOADED format=banner');
+          if (mounted) setState(() => _loaded = true);
         },
         onAdFailedToLoad: (ad, error) {
-          debugPrint('BannerAdWidget: Failed to load: $error');
+          _loading = false;
           ad.dispose();
           _bannerAd = null;
-          if (!mounted) return;
-          setState(() => _isLoaded = false);
-          _scheduleRetry();
+          debugPrint('ADS_FAILED format=banner code=${error.code}');
+          if (mounted) setState(() => _loaded = false);
+          // Single spaced retry, never a loop, never reset on resume.
+          if (!_retried && !IapService().adsRemovedCached) {
+            _retried = true;
+            _retryTimer = Timer(const Duration(seconds: 60), () {
+              if (mounted) _load();
+            });
+          }
         },
       ),
     )..load();
   }
 
-  void _scheduleRetry() {
-    _retryTimer?.cancel();
-    if (_retryAttempts >= _maxRetries) {
-      debugPrint('BannerAdWidget: Max retries reached, giving up.');
-      return;
-    }
-    _retryAttempts++;
-    final delaySeconds = [3, 6, 12, 24, 48][_retryAttempts.clamp(1, 5) - 1];
-    debugPrint('BannerAdWidget: Retrying in ${delaySeconds}s (attempt $_retryAttempts/$_maxRetries)...');
-    _retryTimer = Timer(Duration(seconds: delaySeconds), () {
-      if (mounted) _loadBannerAd();
-    });
-  }
-
-  void _logAdSource(Ad ad) {
-    final responseInfo = ad.responseInfo;
-    final adapterName =
-        responseInfo?.loadedAdapterResponseInfo?.adSourceName ??
-        'AdMob (direct / no mediation)';
-    debugPrint('BannerAdWidget: Loaded from → $adapterName');
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (_adsRemoved) return const SizedBox.shrink();
-
-    if (_isHuawei) {
-      // Huawei (Petal Ads) banner — auto-loads on platform view creation.
+    if (IapService().adsRemovedCached) return const SizedBox.shrink();
+    if (_isHuawei == true) {
       return SizedBox(
         width: double.infinity,
         height: 50,
@@ -155,12 +112,14 @@ class _BannerAdWidgetState extends State<BannerAdWidget>
         ),
       );
     }
-
-    if (_isLoaded && _bannerAd != null) {
-      return SizedBox(
-        width: _bannerAd!.size.width.toDouble(),
-        height: _bannerAd!.size.height.toDouble(),
-        child: AdWidget(ad: _bannerAd!),
+    if (_loaded && _bannerAd != null && _adSize != null) {
+      return SafeArea(
+        top: false,
+        child: SizedBox(
+          width: _adSize!.width.toDouble(),
+          height: _adSize!.height.toDouble(),
+          child: AdWidget(ad: _bannerAd!),
+        ),
       );
     }
     return const SizedBox.shrink();

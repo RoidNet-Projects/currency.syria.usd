@@ -4,20 +4,24 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:huawei_ads/huawei_ads.dart' as hw;
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'iap_service.dart';
 import '../config/app_config.dart';
 
-/// Centralized ads service.
+/// Centralized ads service — load near show, never preload-loop.
 ///
-/// Strategy:
-///  - AdMob (with Unity mediation adapter) on Google Play / App Store devices.
-///  - Huawei Ads Kit (Petal Ads) on HMS-only devices (Huawei / Honor without GMS).
-///  - UMP consent is requested BEFORE any SDK initialization (GDPR / EEA policy).
-///  - Audience targeting (COPPA / TFUA) applied via RequestConfiguration.
-///  - Interstitial is frequency-capped (cooldown + per-session max) to stay
-///    AdMob-policy safe while monetizing natural transitions.
-///  - App Open Ad is shown on foreground return after a background absence.
+/// Proven root cause fixed here (AdMob 2026-12-23..29, Android):
+/// rewarded 15,689 requests / 4,528 matched / 0 impressions because the ad
+/// was loaded at init and on every connectivity change but no screen ever
+/// showed it; interstitial 14,743 / 1,037 and app-open 6,876 / 608 from
+/// cold-start preload + reload-after-dismiss + retry loops. Now:
+///  - init loads NOTHING. Interstitial/app-open load only after real
+///    engagement (markEngaged / backgrounding), one in-flight load each,
+///    no retry timers, no reload after dismiss.
+///  - Rewarded loads only when the user taps the rewarded entry, then
+///    shows as soon as it loads; the reward hides ads for 24 hours.
+///  - No test device ids anywhere in release, non-personalized requests,
+///    no ATT prompt, UMP checked with canRequestAds before SDK init.
+///  - Pro / rewarded-hide removes every format immediately (notifier).
 class AdsService with WidgetsBindingObserver {
   static final AdsService _instance = AdsService._internal();
   factory AdsService() => _instance;
@@ -27,356 +31,325 @@ class AdsService with WidgetsBindingObserver {
 
   bool get isHuawei => _isHuawei;
   bool get adsRemoved => _iapService.adsRemovedCached;
+  bool get isInitialized => _initialized;
 
-  // Resolved platform state.
   bool _isHuawei = false;
   bool _initialized = false;
   bool _initializing = false;
+  bool _canRequestAds = true;
+  bool _engaged = false;
+  bool _observerRegistered = false;
+  bool _notifierAttached = false;
 
-  // --- Google Mobile Ads (AdMob) state ---
   InterstitialAd? _interstitialAd;
-  int _interstitialLoadAttempts = 0;
-  RewardedAd? _rewardedAd;
-  int _rewardedLoadAttempts = 0;
+  bool _interstitialLoading = false;
+  DateTime? _interstitialAttemptAt;
+  DateTime? _interstitialLoadedAt;
 
-  // --- Huawei Ads (Petal Ads) state ---
-  hw.InterstitialAd? _hwInterstitialAd;
-  bool _hwInterstitialLoading = false;
-  int _hwInterstitialLoadAttempts = 0;
-  hw.RewardAd? _hwRewardAd;
-  bool _hwRewardLoading = false;
-  int _hwRewardLoadAttempts = 0;
+  bool _rewardedLoading = false;
 
-  // --- Interstitial frequency capping ---
-  DateTime? _lastInterstitialShownAt;
-  int _interstitialsShownThisSession = 0;
-
-  // --- App Open Ad ---
   AppOpenAd? _appOpenAd;
   DateTime? _appOpenLoadTime;
   bool _appOpenLoading = false;
-  int _appOpenLoadAttempts = 0;
+  DateTime? _appOpenAttemptAt;
 
-  // --- App lifecycle (for App Open Ads on foreground return) ---
+  hw.InterstitialAd? _hwInterstitialAd;
+  bool _hwInterstitialLoading = false;
+  hw.RewardAd? _hwRewardAd;
+  bool _hwRewardLoading = false;
+
+  DateTime? _lastInterstitialShownAt;
+  int _interstitialsShownThisSession = 0;
   DateTime? _lastBackgroundedAt;
-  bool _isAppOpenAdShowing = false;
-  bool _isObserverRegistered = false;
+  bool _fullscreenShowing = false;
+  DateTime? _lastFullscreenDismissedAt;
 
-  // ===================== Ad Unit IDs (AdMob) =====================
+  // ===================== Ad unit IDs (AdMob) =====================
+  static String get bannerAdUnitId => Platform.isAndroid
+      ? 'ca-app-pub-1953373847953177/9738678238'
+      : 'ca-app-pub-1953373847953177/7641742326';
+  static String get interstitialAdUnitId => Platform.isAndroid
+      ? 'ca-app-pub-1953373847953177/8425596560'
+      : 'ca-app-pub-1953373847953177/3518930412';
+  static String get rewardedAdUnitId => Platform.isAndroid
+      ? 'ca-app-pub-1953373847953177/1275644524'
+      : 'ca-app-pub-1953373847953177/8763252303';
+  static String get nativeAdUnitId => Platform.isAndroid
+      ? 'ca-app-pub-1953373847953177/6310569114'
+      : 'ca-app-pub-1953373847953177/9892767072';
+  static String get appOpenAdUnitId => Platform.isAndroid
+      ? 'ca-app-pub-1953373847953177/3049096470'
+      : 'ca-app-pub-1953373847953177/5923093280';
 
-  static String get bannerAdUnitId {
-    if (Platform.isAndroid) {
-      return 'ca-app-pub-1953373847953177/9738678238';
-    } else if (Platform.isIOS) {
-      return 'ca-app-pub-1953373847953177/7641742326';
-    }
-    throw UnsupportedError('Unsupported platform');
-  }
-
-  static String get interstitialAdUnitId {
-    if (Platform.isAndroid) {
-      return 'ca-app-pub-1953373847953177/8425596560';
-    } else if (Platform.isIOS) {
-      return 'ca-app-pub-1953373847953177/3518930412';
-    }
-    throw UnsupportedError('Unsupported platform');
-  }
-
-  static String get rewardedAdUnitId {
-    if (Platform.isAndroid) {
-      return 'ca-app-pub-1953373847953177/1275644524';
-    } else if (Platform.isIOS) {
-      return 'ca-app-pub-1953373847953177/8763252303';
-    }
-    throw UnsupportedError('Unsupported platform');
-  }
-
-  static String get nativeAdUnitId {
-    if (Platform.isAndroid) {
-      return 'ca-app-pub-1953373847953177/6310569114';
-    } else if (Platform.isIOS) {
-      return 'ca-app-pub-1953373847953177/9892767072';
-    }
-    throw UnsupportedError('Unsupported platform');
-  }
-
-  static String get appOpenAdUnitId {
-    if (Platform.isAndroid) {
-      return 'ca-app-pub-1953373847953177/3049096470';
-    } else if (Platform.isIOS) {
-      return 'ca-app-pub-1953373847953177/5923093280';
-    }
-    throw UnsupportedError('Unsupported platform');
-  }
-
-  // ===================== Huawei slot IDs =====================
-
+  // Huawei slots: test slots only in debug builds, never in release.
   static String get hwBannerSlotId =>
-      (kDebugMode || AppConfig.forceTestAds)
-          ? AppConfig.huaweiTestBannerSlot
-          : AppConfig.huaweiBannerAdSlotId;
-
-  static String get hwInterstitialSlotId =>
-      (kDebugMode || AppConfig.forceTestAds)
-          ? AppConfig.huaweiTestInterstitialSlot
-          : AppConfig.huaweiInterstitialAdSlotId;
-
+      kDebugMode ? AppConfig.huaweiTestBannerSlot : AppConfig.huaweiBannerAdSlotId;
+  static String get hwInterstitialSlotId => kDebugMode
+      ? AppConfig.huaweiTestInterstitialSlot
+      : AppConfig.huaweiInterstitialAdSlotId;
   static String get hwRewardedSlotId =>
-      (kDebugMode || AppConfig.forceTestAds)
-          ? AppConfig.huaweiTestRewardedSlot
-          : AppConfig.huaweiRewardedAdSlotId;
+      kDebugMode ? AppConfig.huaweiTestRewardedSlot : AppConfig.huaweiRewardedAdSlotId;
 
-  // ===================== Initialization =====================
+  void _log(String event, String format) =>
+      debugPrint('ADS_$event format=$format');
 
-  /// Initializes the appropriate ad SDK.
-  /// Must be called AFTER UMP consent has been gathered (see [requestConsent]).
+  bool get _blocked => !_initialized || adsRemoved || !_canRequestAds;
+
+  // ===================== UMP consent =====================
+
+  /// UMP before SDK init. No test identifiers in any build; the consent
+  /// debug geography is debug-only. Times out so splash can never hang,
+  /// and records canRequestAds: when consent forbids ad requests, the
+  /// SDK is not initialized and nothing loads.
+  Future<void> requestConsent() async {
+    if (await _iapService.isHuaweiDevice()) return;
+    final completer = Completer<void>();
+    void done() {
+      if (!completer.isCompleted) completer.complete();
+    }
+
+    final params = ConsentRequestParameters(
+      tagForUnderAgeOfConsent: false,
+      consentDebugSettings: kDebugMode
+          ? ConsentDebugSettings(
+              debugGeography: DebugGeography.debugGeographyEea)
+          : null,
+    );
+    ConsentInformation.instance.requestConsentInfoUpdate(
+      params,
+      () {
+        ConsentForm.loadAndShowConsentFormIfRequired((error) {
+          if (error != null) {
+            debugPrint('ADS_CONSENT form error=${error.errorCode}');
+          }
+          done();
+        });
+      },
+      (FormError error) {
+        debugPrint('ADS_CONSENT update failed=${error.errorCode}');
+        done();
+      },
+    );
+    await completer.future
+        .timeout(const Duration(seconds: 10), onTimeout: () {});
+    try {
+      _canRequestAds = await ConsentInformation.instance.canRequestAds();
+    } catch (_) {
+      _canRequestAds = true;
+    }
+    debugPrint('ADS_CONSENT canRequestAds=$_canRequestAds');
+  }
+
+  Future<bool> privacyOptionsRequired() async {
+    try {
+      return await ConsentInformation.instance
+              .getPrivacyOptionsRequirementStatus() ==
+          PrivacyOptionsRequirementStatus.required;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void showPrivacyOptions() {
+    ConsentForm.showPrivacyOptionsForm((error) {
+      if (error != null) {
+        debugPrint('ADS_CONSENT privacy options error=${error.errorCode}');
+      }
+    });
+  }
+
+  // ===================== Init (loads nothing) =====================
+
   Future<void> init() async {
     if (_initialized || _initializing) return;
     _initializing = true;
-
-    if (!_isObserverRegistered) {
+    if (!_observerRegistered) {
       WidgetsBinding.instance.addObserver(this);
-      _isObserverRegistered = true;
+      _observerRegistered = true;
     }
-
-    if (await _iapService.isAdsRemoved()) {
+    if (!_notifierAttached) {
+      _notifierAttached = true;
+      _iapService.adsRemovedNotifier.addListener(_onAdsRemovedChanged);
+    }
+    await _iapService.refresh();
+    if (adsRemoved || !_canRequestAds) {
       _initialized = true;
       _initializing = false;
+      debugPrint('ADS_INIT skipped adsRemoved=$adsRemoved canRequestAds=$_canRequestAds');
       return;
     }
-
     _isHuawei = await _iapService.isHuaweiDevice();
-
     try {
       if (_isHuawei) {
         await _initHuawei();
       } else {
-        await _initAdMob();
+        await MobileAds.instance.updateRequestConfiguration(
+          RequestConfiguration(
+            tagForChildDirectedTreatment:
+                AppConfig.tagForChildDirectedTreatment,
+            tagForUnderAgeOfConsent: AppConfig.tagForUnderAgeOfConsent,
+            maxAdContentRating: AppConfig.maxAdContentRating,
+            // Release must never carry a test device id.
+          ),
+        );
+        await MobileAds.instance.initialize();
       }
       _initialized = true;
+      debugPrint('ADS_INIT done huawei=$_isHuawei loads=none');
     } catch (e) {
-      debugPrint('AdsService init failed: $e');
-      // Allow a retry on next call instead of locking forever.
-      _initializing = false;
-      return;
+      debugPrint('ADS_INIT failed: $e');
     }
-
     _initializing = false;
-
-    // Reload ads when connectivity is restored after an offline start.
-    Connectivity().onConnectivityChanged.listen((results) {
-      final hasConnection =
-          results.any((result) => result != ConnectivityResult.none);
-      if (!hasConnection) return;
-      if (_isHuawei) {
-        _ensureHwInterstitial();
-        _ensureHwRewarded();
-      } else {
-        if (_interstitialAd == null) _loadInterstitialAd();
-        if (_rewardedAd == null) _loadRewardedAd();
-      }
-    });
-  }
-
-  Future<void> _initAdMob() async {
-    // Apply audience targeting (COPPA / TFUA) before any request.
-    await MobileAds.instance.updateRequestConfiguration(
-      RequestConfiguration(
-        tagForChildDirectedTreatment: AppConfig.tagForChildDirectedTreatment,
-        tagForUnderAgeOfConsent: AppConfig.tagForUnderAgeOfConsent,
-        maxAdContentRating: AppConfig.maxAdContentRating,
-        testDeviceIds: [
-          '33623E67651AAF52AD0AE466F1246351', // Matches the test device ID used in phonewallpaper
-        ],
-      ),
-    );
-    final status = await MobileAds.instance.initialize();
-    status.adapterStatuses.forEach((key, value) {
-      debugPrint('====> AdMob Adapter Status: $key | Description: ${value.description} | State: ${value.state}');
-    });
-    _loadInterstitialAd();
-    _loadRewardedAd();
-    _loadAppOpenAd(); // Pre-warm the App Open Ad for next foreground return.
-  }
-
-  /// Logs which ad network / adapter actually served the ad.
-  /// Mirrors the _logAdSource pattern from phonewallpaper's AdService.
-  void _logAdSource(Ad ad, String type) {
-    final responseInfo = ad.responseInfo;
-    final adapterName =
-        responseInfo?.loadedAdapterResponseInfo?.adSourceName ??
-        'AdMob (direct / no mediation)';
-    debugPrint('AdsService: $type loaded from → $adapterName');
-    final responses = responseInfo?.adapterResponses;
-    if (responses != null && responses.isNotEmpty) {
-      for (final r in responses) {
-        debugPrint('  adapter=${r.adapterClassName} source=${r.adSourceName}');
-      }
-    }
   }
 
   Future<void> _initHuawei() async {
     if (!Platform.isAndroid) return;
     await hw.HwAds.init();
-    // Apply audience targeting on Huawei side as well.
     await hw.HwAds.setRequestOptions(
       hw.RequestOptions(
         tagForChildProtection:
             AppConfig.tagForChildDirectedTreatment == 1
                 ? hw.TagForChild.TAG_FOR_CHILD_PROTECTION_TRUE
                 : hw.TagForChild.TAG_FOR_CHILD_PROTECTION_FALSE,
-        tagForUnderAgeOfPromise:
-            AppConfig.tagForUnderAgeOfConsent == 1
-                ? hw.UnderAge.PROMISE_TRUE
-                : hw.UnderAge.PROMISE_FALSE,
+        tagForUnderAgeOfPromise: AppConfig.tagForUnderAgeOfConsent == 1
+            ? hw.UnderAge.PROMISE_TRUE
+            : hw.UnderAge.PROMISE_FALSE,
         adContentClassification:
             hw.ContentClassification.AD_CONTENT_CLASSIFICATION_W,
       ),
     );
-    _loadHwInterstitialAd();
-    _loadHwRewardedAd();
   }
 
-  // ===================== UMP Consent (AdMob path only) =====================
-
-  /// Requests UMP user consent. Call on the splash screen BEFORE [init()].
-  /// On HMS devices UMP is irrelevant (Huawei consent handled separately).
-  Future<void> requestConsent() async {
-    final isHuawei = await _iapService.isHuaweiDevice();
-    if (isHuawei) return; // UMP only applies to Google/Apple stacks.
-
-    final completer = Completer<void>();
-    
-    // Configure debug settings for UMP to prevent "Consent info update failed: 3"
-    // on developer devices in debug mode.
-    final debugSettings = ConsentDebugSettings(
-      debugGeography: DebugGeography.debugGeographyEea,
-      testIdentifiers: [
-        '33623E67651AAF52AD0AE466F1246351', // Matches the test device ID used in phonewallpaper
-      ],
-    );
-
-    final params = ConsentRequestParameters(
-      tagForUnderAgeOfConsent: false,
-      consentDebugSettings: kDebugMode ? debugSettings : null,
-    );
-
-    ConsentInformation.instance.requestConsentInfoUpdate(
-      params,
-      () async {
-        // Consent info updated successfully.
-        if (await ConsentInformation.instance.isConsentFormAvailable()) {
-          ConsentForm.loadAndShowConsentFormIfRequired((error) {
-            if (error != null) {
-              debugPrint('Consent form dismissed with error: ${error.errorCode}');
-            }
-            if (!completer.isCompleted) {
-              completer.complete();
-            }
-          });
-        } else {
-          if (!completer.isCompleted) {
-            completer.complete();
-          }
-        }
-      },
-      (FormError error) {
-        debugPrint('Consent info update failed: ${error.errorCode} - ${error.message}');
-        if (!completer.isCompleted) {
-          completer.complete();
-        }
-      },
-    );
-
-    return completer.future;
+  void _onAdsRemovedChanged() {
+    if (!adsRemoved) return;
+    _interstitialAd?.dispose();
+    _interstitialAd = null;
+    _appOpenAd?.dispose();
+    _appOpenAd = null;
+    _hwInterstitialAd?.destroy();
+    _hwInterstitialAd = null;
+    _hwRewardAd = null;
+    debugPrint('ADS_REMOVED cached fullscreen ads disposed');
   }
 
-  // ===================== AdMob Interstitial =====================
+  /// Real user engagement (first tab/calculator/scroll interaction).
+  /// This is the earliest moment a fullscreen ad may load — near its
+  /// natural-break show, not at cold start.
+  void markEngaged() {
+    if (_engaged) return;
+    _engaged = true;
+    prepareInterstitial();
+    prepareAppOpen();
+  }
 
-  void _loadInterstitialAd() {
+  bool _attemptAllowed(DateTime? last) =>
+      last == null ||
+      DateTime.now().difference(last) > const Duration(seconds: 60);
+
+  // ===================== Interstitial (load near show) =====================
+
+  void prepareInterstitial() {
+    if (_blocked || _fullscreenShowing) return;
+    if (_isHuawei) {
+      _loadHwInterstitial();
+      return;
+    }
+    if (_interstitialAd != null || _interstitialLoading) return;
+    if (!_attemptAllowed(_interstitialAttemptAt)) return;
+    _interstitialLoading = true;
+    _interstitialAttemptAt = DateTime.now();
+    _log('LOAD_START', 'interstitial');
     InterstitialAd.load(
       adUnitId: interstitialAdUnitId,
       request: const AdRequest(nonPersonalizedAds: true),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
-          _interstitialLoadAttempts = 0;
+          _interstitialLoading = false;
           _interstitialAd = ad;
-          _logAdSource(ad, 'Interstitial');
+          _interstitialLoadedAt = DateTime.now();
+          _log('LOADED', 'interstitial');
         },
         onAdFailedToLoad: (error) {
+          // No retry loop: the next engagement/break may try again,
+          // at most once a minute.
+          _interstitialLoading = false;
           _interstitialAd = null;
-          _interstitialLoadAttempts++;
-          if (_interstitialLoadAttempts > 5) return;
-          final delaySeconds =
-              [4, 8, 16, 32, 64][_interstitialLoadAttempts.clamp(1, 5) - 1];
-          Future.delayed(Duration(seconds: delaySeconds), () {
-            if (!_initialized || _isHuawei) return;
-            _loadInterstitialAd();
-          });
+          debugPrint('ADS_FAILED format=interstitial code=${error.code}');
         },
       ),
     );
   }
 
-  // ===================== AdMob Rewarded =====================
-
-  void _loadRewardedAd() {
-    RewardedAd.load(
-      adUnitId: rewardedAdUnitId,
-      request: const AdRequest(nonPersonalizedAds: true),
-      rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) {
-          _rewardedLoadAttempts = 0;
-          _rewardedAd = ad;
-          _logAdSource(ad, 'Rewarded');
-        },
-        onAdFailedToLoad: (error) {
-          _rewardedAd = null;
-          _rewardedLoadAttempts++;
-          if (_rewardedLoadAttempts > 5) return;
-          final delaySeconds =
-              [4, 8, 16, 32, 64][_rewardedLoadAttempts.clamp(1, 5) - 1];
-          Future.delayed(Duration(seconds: delaySeconds), () {
-            if (!_initialized || _isHuawei) return;
-            _loadRewardedAd();
-          });
-        },
-      ),
+  Future<void> showInterstitialAd() async {
+    if (_blocked || _fullscreenShowing) return;
+    if (_interstitialsShownThisSession >=
+        AppConfig.maxInterstitialsPerSession) {
+      return;
+    }
+    final now = DateTime.now();
+    if (_lastInterstitialShownAt != null &&
+        now.difference(_lastInterstitialShownAt!) <
+            AppConfig.interstitialCooldown) {
+      return;
+    }
+    if (_isHuawei) {
+      await _showHwInterstitial();
+      return;
+    }
+    final ad = _interstitialAd;
+    final stale = _interstitialLoadedAt == null ||
+        now.difference(_interstitialLoadedAt!) > const Duration(hours: 1);
+    if (ad == null || stale) {
+      ad?.dispose();
+      _interstitialAd = null;
+      // Load for the NEXT natural break instead of popping late.
+      prepareInterstitial();
+      return;
+    }
+    _fullscreenShowing = true;
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdShowedFullScreenContent: (_) {
+        _lastInterstitialShownAt = DateTime.now();
+        _interstitialsShownThisSession++;
+        _log('SHOWN', 'interstitial');
+      },
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        _interstitialAd = null;
+        _fullscreenShowing = false;
+        _lastFullscreenDismissedAt = DateTime.now();
+        _log('DISMISSED', 'interstitial');
+        // No reload here: next load waits for the next engagement.
+      },
+      onAdFailedToShowFullScreenContent: (ad, error) {
+        ad.dispose();
+        _interstitialAd = null;
+        _fullscreenShowing = false;
+        debugPrint('ADS_SHOW_FAILED format=interstitial code=${error.code}');
+      },
     );
+    await ad.show();
   }
 
-  // ===================== Huawei Interstitial =====================
-
-  void _loadHwInterstitialAd() {
-    if (_hwInterstitialLoading) return;
+  void _loadHwInterstitial() {
+    if (_hwInterstitialAd != null || _hwInterstitialLoading) return;
     _hwInterstitialLoading = true;
+    _log('LOAD_START', 'hw_interstitial');
     final ad = hw.InterstitialAd(
       adSlotId: hwInterstitialSlotId,
       listener: (event, {errorCode}) {
-        switch (event) {
-          case hw.AdEvent.loaded:
-            _hwInterstitialLoadAttempts = 0;
-            _hwInterstitialLoading = false;
-            break;
-          case hw.AdEvent.failed:
-            debugPrint('Huawei interstitial failed: $errorCode');
-            _hwInterstitialAd = null;
-            _hwInterstitialLoading = false;
-            _hwInterstitialLoadAttempts++;
-            if (_hwInterstitialLoadAttempts > 5) return;
-            final delaySeconds =
-                [4, 8, 16, 32, 64][_hwInterstitialLoadAttempts.clamp(1, 5) - 1];
-            Future.delayed(Duration(seconds: delaySeconds), () {
-              if (_isHuawei) _loadHwInterstitialAd();
-            });
-            break;
-          case hw.AdEvent.closed:
-            _hwInterstitialAd?.destroy();
-            _hwInterstitialAd = null;
-            _loadHwInterstitialAd(); // Preload next.
-            break;
-          default:
-            break;
+        if (event == hw.AdEvent.loaded) {
+          _hwInterstitialLoading = false;
+          _log('LOADED', 'hw_interstitial');
+        } else if (event == hw.AdEvent.failed) {
+          _hwInterstitialLoading = false;
+          _hwInterstitialAd = null;
+          debugPrint('ADS_FAILED format=hw_interstitial code=$errorCode');
+        } else if (event == hw.AdEvent.closed) {
+          _hwInterstitialAd?.destroy();
+          _hwInterstitialAd = null;
+          _fullscreenShowing = false;
+          _lastFullscreenDismissedAt = DateTime.now();
         }
       },
     );
@@ -384,302 +357,213 @@ class AdsService with WidgetsBindingObserver {
     _hwInterstitialAd = ad;
   }
 
-  void _ensureHwInterstitial() {
-    if (_hwInterstitialAd == null && !_hwInterstitialLoading) {
-      _loadHwInterstitialAd();
+  Future<void> _showHwInterstitial() async {
+    final ad = _hwInterstitialAd;
+    if (ad == null || await ad.isLoaded() != true) {
+      _loadHwInterstitial();
+      return;
     }
+    _fullscreenShowing = true;
+    _lastInterstitialShownAt = DateTime.now();
+    _interstitialsShownThisSession++;
+    _log('SHOWN', 'hw_interstitial');
+    await ad.show();
   }
 
-  // ===================== Huawei Rewarded =====================
+  // ===================== App open (load on engagement/background) =====================
 
-  void _loadHwRewardedAd() {
-    if (_hwRewardLoading) return;
-    _hwRewardLoading = true;
-    final ad = hw.RewardAd(
-      listener: (event, {reward, errorCode}) {
-        switch (event) {
-          case hw.RewardAdEvent.loaded:
-            _hwRewardLoadAttempts = 0;
-            _hwRewardLoading = false;
-            break;
-          case hw.RewardAdEvent.failedToLoad:
-            debugPrint('Huawei rewarded failed to load: $errorCode');
-            _hwRewardAd = null;
-            _hwRewardLoading = false;
-            _hwRewardLoadAttempts++;
-            if (_hwRewardLoadAttempts > 5) return;
-            final delaySeconds =
-                [4, 8, 16, 32, 64][_hwRewardLoadAttempts.clamp(1, 5) - 1];
-            Future.delayed(Duration(seconds: delaySeconds), () {
-              if (_isHuawei) _loadHwRewardedAd();
-            });
-            break;
-          default:
-            break;
-        }
-      },
-    );
-    ad.loadAd(adSlotId: hwRewardedSlotId, adParam: hw.AdParam());
-    _hwRewardAd = ad;
-  }
-
-  void _ensureHwRewarded() {
-    if (_hwRewardAd == null && !_hwRewardLoading) {
-      _loadHwRewardedAd();
-    }
-  }
-
-
-  // ===================== App Open Ads =====================
-
-  void _loadAppOpenAd() {
-    if (_isHuawei || _appOpenLoading) return;
+  void prepareAppOpen() {
+    if (_blocked || _isHuawei || _fullscreenShowing) return;
+    if (_appOpenAd != null || _appOpenLoading) return;
+    if (!_attemptAllowed(_appOpenAttemptAt)) return;
     _appOpenLoading = true;
+    _appOpenAttemptAt = DateTime.now();
+    _log('LOAD_START', 'app_open');
     AppOpenAd.load(
       adUnitId: appOpenAdUnitId,
       request: const AdRequest(nonPersonalizedAds: true),
       adLoadCallback: AppOpenAdLoadCallback(
         onAdLoaded: (ad) {
-          _appOpenLoadTime = DateTime.now();
           _appOpenLoading = false;
-          _appOpenLoadAttempts = 0;
           _appOpenAd = ad;
-          _logAdSource(ad, 'AppOpen');
+          _appOpenLoadTime = DateTime.now();
+          _log('LOADED', 'app_open');
         },
         onAdFailedToLoad: (error) {
           _appOpenLoading = false;
           _appOpenAd = null;
-          _appOpenLoadAttempts++;
-          if (_appOpenLoadAttempts > 5) return;
-          final delaySeconds =
-              [4, 8, 16, 32, 64][_appOpenLoadAttempts.clamp(1, 5) - 1];
-          Future.delayed(Duration(seconds: delaySeconds), () {
-            if (!_initialized || _isHuawei) return;
-            _loadAppOpenAd();
-          });
+          debugPrint('ADS_FAILED format=app_open code=${error.code}');
         },
       ),
     );
   }
 
-  /// App Open Ads expire after 4 hours (AdMob policy).
-  bool _isAppOpenAdAvailable() {
-    return _appOpenAd != null &&
-        _appOpenLoadTime != null &&
-        DateTime.now().difference(_appOpenLoadTime!) <
-            const Duration(hours: 4);
-  }
+  bool get _appOpenAvailable =>
+      _appOpenAd != null &&
+      _appOpenLoadTime != null &&
+      DateTime.now().difference(_appOpenLoadTime!) <
+          const Duration(hours: 4);
 
-  /// Shows the cached App Open Ad if one is ready; otherwise preloads for next
-  /// time. Called from [didChangeAppLifecycleState] on foreground return.
   void showAppOpenAdIfAvailable() {
-    if (_isHuawei) return;
-    if (!_initialized) {
-      _loadAppOpenAd();
+    if (_blocked || _isHuawei || _fullscreenShowing) return;
+    // Never straight after another fullscreen ad.
+    if (_lastFullscreenDismissedAt != null &&
+        DateTime.now().difference(_lastFullscreenDismissedAt!) <
+            const Duration(seconds: 30)) {
       return;
     }
-    if (_isAppOpenAdShowing) return;
-    if (!_isAppOpenAdAvailable()) {
+    if (!_appOpenAvailable) {
       _appOpenAd?.dispose();
       _appOpenAd = null;
-      _loadAppOpenAd();
-      return;
+      return; // Next load happens on engagement/background, not on resume.
     }
-    _isAppOpenAdShowing = true;
-    _appOpenAd!.fullScreenContentCallback = FullScreenContentCallback(
+    _fullscreenShowing = true;
+    final ad = _appOpenAd!;
+    ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdShowedFullScreenContent: (_) {
-        // Treat the app-open impression as a frequency anchor so a returning
-        // user isn't immediately hit by an interstitial on top of it.
         _lastInterstitialShownAt = DateTime.now();
+        _log('SHOWN', 'app_open');
       },
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
         _appOpenAd = null;
-        _isAppOpenAdShowing = false;
-        _loadAppOpenAd();
+        _fullscreenShowing = false;
+        _lastFullscreenDismissedAt = DateTime.now();
+        _log('DISMISSED', 'app_open');
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
         ad.dispose();
         _appOpenAd = null;
-        _isAppOpenAdShowing = false;
-        _loadAppOpenAd();
+        _fullscreenShowing = false;
+        debugPrint('ADS_SHOW_FAILED format=app_open code=${error.code}');
       },
     );
-    _appOpenAd!.show();
+    ad.show();
   }
-
-  // --- App lifecycle observer ---
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
       _lastBackgroundedAt = DateTime.now();
+      // The user actually left: one app-open load for the return.
+      if (_engaged) prepareAppOpen();
     } else if (state == AppLifecycleState.resumed) {
-      // The observer is registered while the app is already in the foreground
-      // (during splash), so it never sees the cold start — every paused→resumed
-      // transition it observes is a genuine return from background.
       final bgAt = _lastBackgroundedAt;
       _lastBackgroundedAt = null;
       if (bgAt == null) return;
-      
-      final away = DateTime.now().difference(bgAt);
-      if (away >= AppConfig.appOpenMinBackgroundDuration) {
+      if (DateTime.now().difference(bgAt) >=
+          AppConfig.appOpenMinBackgroundDuration) {
         showAppOpenAdIfAvailable();
-      } else {
-        // Keep the cached ad fresh while the user is around.
-        if (!_isAppOpenAdAvailable() && _appOpenAd == null) _loadAppOpenAd();
       }
     }
   }
 
-  // ===================== Public: Interstitial =====================
+  // ===================== Rewarded (load only on entry tap) =====================
 
-  Future<void> showInterstitialAd() async {
-    if (await _iapService.isAdsRemoved()) return;
-
-    // Per-session cap (AdMob policy: avoid flooding a single session).
-    if (_interstitialsShownThisSession >=
-        AppConfig.maxInterstitialsPerSession) {
+  /// Loads and shows a rewarded ad because the user just tapped the
+  /// rewarded entry. Nothing is preloaded before that tap. On reward,
+  /// ads hide for 24 hours. [onResult] false = no ad / not earned.
+  Future<void> showRewardedAd(
+      void Function(bool rewardGranted) onResult) async {
+    if (adsRemoved) {
+      onResult(true);
       return;
     }
-
-    // Frequency cap (AdMob policy: avoid spamming interstitials).
-    final now = DateTime.now();
-    if (_lastInterstitialShownAt != null) {
-      final elapsed = now.difference(_lastInterstitialShownAt!);
-      if (elapsed < AppConfig.interstitialCooldown) return;
+    if (_blocked || _fullscreenShowing || _rewardedLoading) {
+      onResult(false);
+      return;
     }
-
     if (_isHuawei) {
-      await _showHwInterstitial();
+      await _showHwRewarded(onResult);
       return;
     }
-
-    if (_interstitialAd != null) {
-      _interstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
-        onAdShowedFullScreenContent: (_) {
-          _lastInterstitialShownAt = DateTime.now();
-          _interstitialsShownThisSession++;
+    _rewardedLoading = true;
+    _log('LOAD_START', 'rewarded');
+    RewardedAd.load(
+      adUnitId: rewardedAdUnitId,
+      request: const AdRequest(nonPersonalizedAds: true),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: (ad) async {
+          _rewardedLoading = false;
+          _log('LOADED', 'rewarded');
+          var rewarded = false;
+          _fullscreenShowing = true;
+          ad.fullScreenContentCallback = FullScreenContentCallback(
+            onAdShowedFullScreenContent: (_) => _log('SHOWN', 'rewarded'),
+            onAdDismissedFullScreenContent: (ad) {
+              ad.dispose();
+              _fullscreenShowing = false;
+              _lastFullscreenDismissedAt = DateTime.now();
+              _log('DISMISSED', 'rewarded');
+              if (!rewarded) onResult(false);
+            },
+            onAdFailedToShowFullScreenContent: (ad, error) {
+              ad.dispose();
+              _fullscreenShowing = false;
+              debugPrint('ADS_SHOW_FAILED format=rewarded code=${error.code}');
+              onResult(false);
+            },
+          );
+          await ad.show(
+            onUserEarnedReward: (ad, reward) async {
+              rewarded = true;
+              await _iapService.grantRewardedHide();
+              onResult(true);
+            },
+          );
         },
-        onAdDismissedFullScreenContent: (ad) {
-          ad.dispose();
-          _interstitialAd = null;
-          _loadInterstitialAd();
+        onAdFailedToLoad: (error) {
+          _rewardedLoading = false;
+          debugPrint('ADS_FAILED format=rewarded code=${error.code}');
+          onResult(false);
         },
-        onAdFailedToShowFullScreenContent: (ad, error) {
-          ad.dispose();
-          _interstitialAd = null;
-          _loadInterstitialAd();
-        },
-      );
-      await _interstitialAd!.show();
-    } else {
-      _loadInterstitialAd();
-    }
-  }
-
-  Future<void> _showHwInterstitial() async {
-    final ad = _hwInterstitialAd;
-    if (ad == null) {
-      _loadHwInterstitialAd();
-      return;
-    }
-    final loaded = await ad.isLoaded();
-    if (loaded == true) {
-      _lastInterstitialShownAt = DateTime.now();
-      _interstitialsShownThisSession++;
-      await ad.show();
-    } else {
-      _loadHwInterstitialAd();
-    }
-  }
-
-  // ===================== Public: Rewarded =====================
-
-  /// Shows a rewarded ad. [onEarnedReward] is called when the reward is granted,
-  /// or immediately if ads are removed. A [fallback] flag indicates whether the
-  /// reward was granted because no ad was available (so callers can decide how
-  /// to treat the outcome).
-  Future<void> showRewardedAd(Function(bool rewardGranted) onEarnedReward) async {
-    if (await _iapService.isAdsRemoved()) {
-      onEarnedReward(true);
-      return;
-    }
-
-    if (_isHuawei) {
-      await _showHwRewarded(onEarnedReward);
-      return;
-    }
-
-    final rewardedAd = _rewardedAd;
-    if (rewardedAd == null) {
-      _loadRewardedAd();
-      // No ad available yet — do NOT silently grant the reward.
-      onEarnedReward(false);
-      return;
-    }
-
-    rewardedAd.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (ad) {
-        ad.dispose();
-        _rewardedAd = null;
-        _loadRewardedAd();
-      },
-      onAdFailedToShowFullScreenContent: (ad, error) {
-        ad.dispose();
-        _rewardedAd = null;
-        _loadRewardedAd();
-      },
-    );
-
-    await rewardedAd.show(
-      onUserEarnedReward: (ad, reward) {
-        onEarnedReward(true);
-      },
+      ),
     );
   }
 
   Future<void> _showHwRewarded(
-    Function(bool rewardGranted) onEarnedReward,
-  ) async {
-    final ad = _hwRewardAd;
-    if (ad == null) {
-      _loadHwRewardedAd();
-      onEarnedReward(false);
+      void Function(bool rewardGranted) onResult) async {
+    if (_hwRewardLoading) {
+      onResult(false);
       return;
     }
-    final loaded = await ad.isLoaded();
-    if (loaded != true) {
-      _loadHwRewardedAd();
-      onEarnedReward(false);
-      return;
-    }
-
-    ad.setRewardAdListener = (event, {reward, errorCode}) {
-      if (event == hw.RewardAdEvent.rewarded) {
-        onEarnedReward(true);
-      } else if (event == hw.RewardAdEvent.closed) {
-        _hwRewardAd = null;
-        _loadHwRewardedAd();
-      }
-    };
-
-    final shown = await ad.show();
-    if (shown != true) {
-      onEarnedReward(false);
-    }
+    _hwRewardLoading = true;
+    _log('LOAD_START', 'hw_rewarded');
+    var rewarded = false;
+    final ad = hw.RewardAd(
+      listener: (event, {reward, errorCode}) async {
+        if (event == hw.RewardAdEvent.loaded) {
+          _log('LOADED', 'hw_rewarded');
+          _fullscreenShowing = true;
+          _log('SHOWN', 'hw_rewarded');
+          final shown = await _hwRewardAd?.show();
+          if (shown != true) {
+            _fullscreenShowing = false;
+            _hwRewardLoading = false;
+            onResult(false);
+          }
+        } else if (event == hw.RewardAdEvent.rewarded) {
+          rewarded = true;
+          await _iapService.grantRewardedHide();
+          onResult(true);
+        } else if (event == hw.RewardAdEvent.closed) {
+          _hwRewardAd = null;
+          _hwRewardLoading = false;
+          _fullscreenShowing = false;
+          _lastFullscreenDismissedAt = DateTime.now();
+          if (!rewarded) onResult(false);
+        } else if (event == hw.RewardAdEvent.failedToLoad) {
+          _hwRewardAd = null;
+          _hwRewardLoading = false;
+          debugPrint('ADS_FAILED format=hw_rewarded code=$errorCode');
+          onResult(false);
+        }
+      },
+    );
+    _hwRewardAd = ad;
+    ad.loadAd(adSlotId: hwRewardedSlotId, adParam: hw.AdParam());
   }
 
-  // ===================== Public: platform flags =====================
-
-  /// Whether the device is using the Huawei (HMS) ads path.
-  Future<bool> isHuaweiPath() async {
-    if (!_initialized) {
-      return await _iapService.isHuaweiDevice();
-    }
-    return _isHuawei;
-  }
-
-  /// Whether ad SDKs have finished initializing.
-  bool get isInitialized => _initialized;
+  Future<bool> isHuaweiPath() async =>
+      _initialized ? _isHuawei : _iapService.isHuaweiDevice();
 }
