@@ -25,6 +25,7 @@ adb shell am start -n $PKG/.MainActivity
 sleep 40; shot 01-after-launch; dump ui1
 # Privacy dialog Accept button (fixed position on pixel_6 1080x2400;
 # Flutter text is not exposed to uiautomator).
+adb shell input tap 320 1360; echo "tap ANR Wait if present"; sleep 3
 adb shell input tap 705 1485; echo "tap accept fixed 705 1485"
 sleep 12; shot 02-home; dump ui2
 echo "=== scroll list (native slots) ==="
@@ -41,9 +42,11 @@ adb shell input keyevent HOME; sleep 35
 adb shell am start -n $PKG/.MainActivity; sleep 10; shot 07-resume
 echo "=== rewarded entry search + tap ==="
 dump ui3; grep -oiE 'reward|watch|video|فيديو|شاهد' "$OUT/ui3.xml" | sort | uniq -c || echo "no rewarded entry text on home"
+XY=""
 for t in "Watch a video" "شاهد فيديو"; do
   XY=$(tap_text ui3 "$t" || true); if [ -n "${XY:-}" ]; then echo "tap rewarded $t $XY"; adb shell input tap $XY; break; fi
 done
+if [ -z "${XY:-}" ]; then echo "tap rewarded fixed fallback 540 1980"; adb shell input tap 540 1980; fi
 sleep 18; shot 08-rewarded
 adb shell input keyevent BACK; sleep 3; shot 09-after-rewarded-back
 echo "=== double back to exit ==="
