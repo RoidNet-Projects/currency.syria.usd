@@ -64,7 +64,7 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
     if (_loading || _loaded || IapService().adsRemovedCached) return;
     final width = MediaQuery.of(context).size.width.truncate();
     final size =
-        await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(width);
+        await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
     if (!mounted || size == null) return;
     _loading = true;
     _adSize = size;
