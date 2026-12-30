@@ -61,6 +61,13 @@ android {
         }
     }
 
+    lint {
+        // AGP 9 lintVital crashes inside plugin modules (NoSuchMethodError
+        // in JavaDocParser, run 52829920740); release lint is not a gate.
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     buildTypes {
         release {
             signingConfig = if (keystorePropertiesFile.exists()) {
