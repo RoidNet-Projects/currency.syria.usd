@@ -40,13 +40,23 @@ adb shell input tap 220 330; sleep 6; shot 06-tab1
 echo "=== background 35s + resume (app open) ==="
 adb shell input keyevent HOME; sleep 35
 adb shell am start -n $PKG/.MainActivity; sleep 10; shot 07-resume
-echo "=== rewarded entry search in UI ==="
+echo "=== rewarded entry search + tap ==="
 dump ui3; grep -oiE 'reward|watch|video|فيديو|شاهد' "$OUT/ui3.xml" | sort | uniq -c || echo "no rewarded entry text on home"
+for t in "Watch a video" "شاهد فيديو"; do
+  XY=$(tap_text ui3 "$t" || true); if [ -n "${XY:-}" ]; then echo "tap rewarded $t $XY"; adb shell input tap $XY; break; fi
+done
+sleep 18; shot 08-rewarded
+adb shell input keyevent BACK; sleep 3; shot 09-after-rewarded-back
+echo "=== double back to exit ==="
+adb shell input keyevent BACK; sleep 2; shot 10-back1
+adb shell dumpsys window windows | grep -i mCurrentFocus || true
+adb shell input keyevent BACK; sleep 3; shot 11-back2
+adb shell dumpsys window windows | grep -i mCurrentFocus || true
 adb logcat -d > "$OUT/logcat.txt" || true
 echo "=== COUNTS loads vs shows ==="
-for p in "AdsService: Interstitial loaded" "AdsService: Rewarded loaded" "AdsService: AppOpen loaded" "BannerAdWidget: Loading banner" "BannerAdWidget: Loaded" "BannerAdWidget: Failed" "NativeAdWidget failed" "Ad failed to load" "onAdShowedFullScreenContent" "InterstitialAd shown" "RewardedAd shown" "AppOpenAd shown" "FATAL EXCEPTION"; do
+for p in "ADS_INIT" "ADS_CONSENT" "ADS_LOAD_START format=banner" "ADS_LOADED format=banner" "ADS_FAILED format=banner" "ADS_LOAD_START format=native" "ADS_LOADED format=native" "ADS_FAILED format=native" "ADS_LOAD_START format=interstitial" "ADS_LOADED format=interstitial" "ADS_SHOWN format=interstitial" "ADS_LOAD_START format=app_open" "ADS_LOADED format=app_open" "ADS_SHOWN format=app_open" "ADS_LOAD_START format=rewarded" "ADS_LOADED format=rewarded" "ADS_SHOWN format=rewarded" "AdsService: Interstitial loaded" "AdsService: Rewarded loaded" "AdsService: AppOpen loaded" "BannerAdWidget: Loading banner" "NativeAdWidget failed" "FATAL EXCEPTION"; do
   printf '%s = %s\n' "$p" "$(grep -c "$p" "$OUT/logcat.txt" || true)"
 done
-grep -E "AdsService|BannerAdWidget|NativeAdWidget|Consent|UMP" "$OUT/logcat.txt" | tail -n 80 || true
+grep -E "ADS_|AdsService|BannerAdWidget|NativeAdWidget|Consent|UMP" "$OUT/logcat.txt" | tail -n 80 || true
 adb shell dumpsys package $PKG | grep -E "versionName|versionCode" | head -4 || true
 echo "EMU_DONE"
