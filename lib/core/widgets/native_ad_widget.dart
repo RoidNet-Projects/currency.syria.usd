@@ -74,7 +74,7 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
     // one screen below the fold (or already visible).
     return origin.dx > -size.width * 0.5 &&
         origin.dx < size.width * 0.9 &&
-        origin.dy < size.height * 2 &&
+        origin.dy < size.height * 1.2 &&
         origin.dy > -400;
   }
 
