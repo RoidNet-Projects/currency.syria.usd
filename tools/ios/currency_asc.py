@@ -97,10 +97,33 @@ def submit():
         call("POST","/v1/appStoreReviewDetails",{"data":{"type":"appStoreReviewDetails","attributes":attrs,"relationships":{"appStoreVersion":{"data":{"type":"appStoreVersions","id":vid}}}}})
     # ensure AFTER_APPROVAL
     call("PATCH",f"/v1/appStoreVersions/{vid}",{"data":{"type":"appStoreVersions","id":vid,"attributes":{"releaseType":"AFTER_APPROVAL"}}})
+    # age rating: fill every missing attribute (finance rates app: none/false)
+    s,d=call("GET",f"/v1/appStoreVersions/{vid}/ageRatingDeclaration")
+    ard=d.get("data")
+    print("AGE_RATING",ard)
+    if ard:
+        attrs={}
+        for k,v in (ard.get("attributes") or {}).items():
+            if v is None:
+                attrs[k]=False if k in ("unrestrictedWebAccess","gambling","lootBox","messagingAndChat","parentalControls","ageAssurance","socialMedia","socialMediaAgeRestricted","userGeneratedContent","advertising","healthOrWellnessTopics") else "NONE"
+        # known required booleans that may be absent from attributes entirely
+        for k in ("unrestrictedWebAccess",):
+            attrs.setdefault(k,False)
+        if attrs:
+            s,d=call("PATCH",f"/v1/ageRatingDeclarations/{ard['id']}",{"data":{"type":"ageRatingDeclarations","id":ard["id"],"attributes":attrs}})
+            print("AGE_RATING_PATCH",s,attrs)
+        s,d=call("GET",f"/v1/appStoreVersions/{vid}/ageRatingDeclaration")
+        print("AGE_RATING_AFTER",d.get("data"))
     # submit via reviewSubmissions
-    s,d=call("POST","/v1/reviewSubmissions",{"data":{"type":"reviewSubmissions","attributes":{"platform":"IOS"},"relationships":{"app":{"data":{"type":"apps","id":aid}}}}})
-    if s in (200,201):
-        sub=d["data"]["id"]; print("submission",sub,d["data"]["attributes"])
+    # reuse an existing READY_FOR_REVIEW submission if present
+    sub=None
+    s0,d0=call("GET",f"/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&limit=10")
+    for x in d0.get("data",[]):
+        if x["attributes"].get("state")=="READY_FOR_REVIEW": sub=x["id"]; print("reuse submission",sub); break
+    if not sub:
+        s,d=call("POST","/v1/reviewSubmissions",{"data":{"type":"reviewSubmissions","attributes":{"platform":"IOS"},"relationships":{"app":{"data":{"type":"apps","id":aid}}}}})
+        if s in (200,201): sub=d["data"]["id"]; print("submission",sub,d["data"]["attributes"])
+    if sub:
         s,d=call("POST","/v1/reviewSubmissionItems",{"data":{"type":"reviewSubmissionItems","relationships":{"reviewSubmission":{"data":{"type":"reviewSubmissions","id":sub}},"appStoreVersion":{"data":{"type":"appStoreVersions","id":vid}}}}})
         print("item",s)
         s,d=call("PATCH",f"/v1/reviewSubmissions/{sub}",{"data":{"type":"reviewSubmissions","id":sub,"attributes":{"submitted":True}}})
@@ -118,6 +141,17 @@ def verify():
     print(f"VERIFY territories total={len(terr)} available={avail}")
     s,d=call("GET",f"/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&limit=10")
     for sub in d.get("data",[]): print("VERIFY submission",sub["id"],sub["attributes"])
+    # products: subscription groups -> subscriptions -> US price
+    s,d=call("GET",f"/v1/apps/{aid}/subscriptionGroups?limit=10")
+    for g in d.get("data",[]):
+        s2,d2=call("GET",f"/v1/subscriptionGroups/{g['id']}/subscriptions?limit=20")
+        for subp in d2.get("data",[]):
+            a=subp["attributes"]; print("APPLE_PRODUCT",a.get("productId"),a.get("subscriptionPeriod"),a.get("state"))
+            s3,d3=call("GET",f"/v1/subscriptions/{subp['id']}/prices?filter[territory]=USA&limit=5&include=subscriptionPricePoint")
+            for pr in d3.get("data",[]):
+                print("APPLE_PRICE_US",a.get("productId"),pr.get("attributes"))
+            for inc in d3.get("included",[]):
+                print("APPLE_PRICE_POINT_US",a.get("productId"),inc.get("attributes"))
 if __name__=="__main__":
     mode=sys.argv[1] if len(sys.argv)>1 else "verify"
     {"create-version":create_version,"submit":submit,"verify":verify}[mode]()
