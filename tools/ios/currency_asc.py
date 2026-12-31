@@ -97,8 +97,20 @@ def submit():
         call("POST","/v1/appStoreReviewDetails",{"data":{"type":"appStoreReviewDetails","attributes":attrs,"relationships":{"appStoreVersion":{"data":{"type":"appStoreVersions","id":vid}}}}})
     # ensure AFTER_APPROVAL
     call("PATCH",f"/v1/appStoreVersions/{vid}",{"data":{"type":"appStoreVersions","id":vid,"attributes":{"releaseType":"AFTER_APPROVAL"}}})
-    # age rating: UPDATE-only resource; blind PATCH none/false set,
-    # dropping any attribute Apple rejects as unknown.
+    # age rating: find declaration via appInfo (new ASC model)
+    ard_id=None
+    s,d=call("GET",f"/v1/apps/{aid}/appInfos?limit=10")
+    print("APP_INFOS",[(x["id"],x["attributes"].get("appStoreState"),x["attributes"].get("state")) for x in d.get("data",[])])
+    for info in d.get("data",[]):
+        s2,d2=call("GET",f"/v1/appInfos/{info['id']}/ageRatingDeclaration")
+        print("APPINFO_ARD",info["id"],s2,d2.get("data"))
+        if d2.get("data"): ard_id=d2["data"]["id"]; break
+    if not ard_id:
+        s,d=call("GET",f"/v1/appStoreVersions/{vid}?include=ageRatingDeclaration")
+        print("VERSION_INCLUDE_ARD",s,d.get("included"))
+        for inc in d.get("included",[]):
+            if inc.get("type")=="ageRatingDeclarations": ard_id=inc["id"]
+    print("ARD_ID",ard_id)
     attrs={"alcoholTobaccoOrDrugUseOrReferences":"NONE","contests":"NONE",
     "gamblingSimulated":"NONE","horrorOrFearThemes":"NONE",
     "matureOrSuggestiveThemes":"NONE","medicalOrTreatmentInformation":"NONE",
@@ -109,23 +121,18 @@ def submit():
     "messagingAndChat":False,"parentalControls":False,"ageAssurance":False,
     "socialMedia":False,"socialMediaAgeRestricted":False,
     "userGeneratedContent":False,"advertising":False,
-    "healthOrWellnessTopics":False,"ageRatingOverride":"NONE",
-    "kidsAgeBand":None}
-    attrs={k:v for k,v in attrs.items() if v is not None}
-    for attempt in range(12):
-        s,d=call("PATCH",f"/v1/ageRatingDeclarations/{vid}",{"data":{"type":"ageRatingDeclarations","id":vid,"attributes":attrs}})
-        print("AGE_RATING_PATCH",attempt,s)
-        if s in (200,201,204): break
-        txt=json.dumps(d)
-        # drop attributes named in errors
-        dropped=False
-        for k in list(attrs):
-            if k in txt and ("not a valid" in txt or "unknown" in txt.lower() or "does not exist" in txt or "invalid" in txt.lower()):
-                # only drop if error mentions this key near attribute pointer
-                if f"/data/attributes/{k}" in txt or f"'{k}'" in txt or f'"{k}"' in txt:
+    "healthOrWellnessTopics":False,"ageRatingOverride":"NONE"}
+    if ard_id:
+        for attempt in range(12):
+            s,d=call("PATCH",f"/v1/ageRatingDeclarations/{ard_id}",{"data":{"type":"ageRatingDeclarations","id":ard_id,"attributes":attrs}})
+            print("AGE_RATING_PATCH",attempt,s)
+            if s in (200,201,204): break
+            txt=json.dumps(d); dropped=False
+            for k in list(attrs):
+                if f"/data/attributes/{k}" in txt:
                     print("AGE_RATING_DROP",k); del attrs[k]; dropped=True
-        if not dropped:
-            print("AGE_RATING_PATCH_FAILED",txt[:1500]); break
+            if not dropped:
+                print("AGE_RATING_PATCH_FAILED",txt[:1500]); break
     # reuse an existing READY_FOR_REVIEW submission if present
     sub=None
     s0,d0=call("GET",f"/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&limit=10")
