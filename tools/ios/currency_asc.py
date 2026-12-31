@@ -97,24 +97,35 @@ def submit():
         call("POST","/v1/appStoreReviewDetails",{"data":{"type":"appStoreReviewDetails","attributes":attrs,"relationships":{"appStoreVersion":{"data":{"type":"appStoreVersions","id":vid}}}}})
     # ensure AFTER_APPROVAL
     call("PATCH",f"/v1/appStoreVersions/{vid}",{"data":{"type":"appStoreVersions","id":vid,"attributes":{"releaseType":"AFTER_APPROVAL"}}})
-    # age rating: fill every missing attribute (finance rates app: none/false)
-    s,d=call("GET",f"/v1/ageRatingDeclarations/{vid}")
-    ard=d.get("data")
-    print("AGE_RATING",ard)
-    if ard:
-        attrs={}
-        for k,v in (ard.get("attributes") or {}).items():
-            if v is None:
-                attrs[k]=False if k in ("unrestrictedWebAccess","gambling","lootBox","messagingAndChat","parentalControls","ageAssurance","socialMedia","socialMediaAgeRestricted","userGeneratedContent","advertising","healthOrWellnessTopics") else "NONE"
-        # known required booleans that may be absent from attributes entirely
-        for k in ("unrestrictedWebAccess",):
-            attrs.setdefault(k,False)
-        if attrs:
-            s,d=call("PATCH",f"/v1/ageRatingDeclarations/{ard['id']}",{"data":{"type":"ageRatingDeclarations","id":ard["id"],"attributes":attrs}})
-            print("AGE_RATING_PATCH",s,attrs)
-        s,d=call("GET",f"/v1/ageRatingDeclarations/{vid}")
-        print("AGE_RATING_AFTER",d.get("data"))
-    # submit via reviewSubmissions
+    # age rating: UPDATE-only resource; blind PATCH none/false set,
+    # dropping any attribute Apple rejects as unknown.
+    attrs={"alcoholTobaccoOrDrugUseOrReferences":"NONE","contests":"NONE",
+    "gamblingSimulated":"NONE","horrorOrFearThemes":"NONE",
+    "matureOrSuggestiveThemes":"NONE","medicalOrTreatmentInformation":"NONE",
+    "profanityOrCrudeHumor":"NONE","sexualContentGraphicAndNudity":"NONE",
+    "sexualContentOrNudity":"NONE","violenceCartoonOrFantasy":"NONE",
+    "violenceRealistic":"NONE","violenceRealisticProlongedGraphicOrSadistic":"NONE",
+    "unrestrictedWebAccess":False,"gambling":False,"lootBox":False,
+    "messagingAndChat":False,"parentalControls":False,"ageAssurance":False,
+    "socialMedia":False,"socialMediaAgeRestricted":False,
+    "userGeneratedContent":False,"advertising":False,
+    "healthOrWellnessTopics":False,"ageRatingOverride":"NONE",
+    "kidsAgeBand":None}
+    attrs={k:v for k,v in attrs.items() if v is not None}
+    for attempt in range(12):
+        s,d=call("PATCH",f"/v1/ageRatingDeclarations/{vid}",{"data":{"type":"ageRatingDeclarations","id":vid,"attributes":attrs}})
+        print("AGE_RATING_PATCH",attempt,s)
+        if s in (200,201,204): break
+        txt=json.dumps(d)
+        # drop attributes named in errors
+        dropped=False
+        for k in list(attrs):
+            if k in txt and ("not a valid" in txt or "unknown" in txt.lower() or "does not exist" in txt or "invalid" in txt.lower()):
+                # only drop if error mentions this key near attribute pointer
+                if f"/data/attributes/{k}" in txt or f"'{k}'" in txt or f'"{k}"' in txt:
+                    print("AGE_RATING_DROP",k); del attrs[k]; dropped=True
+        if not dropped:
+            print("AGE_RATING_PATCH_FAILED",txt[:1500]); break
     # reuse an existing READY_FOR_REVIEW submission if present
     sub=None
     s0,d0=call("GET",f"/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&limit=10")
