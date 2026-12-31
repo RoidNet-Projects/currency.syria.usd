@@ -98,7 +98,7 @@ def submit():
     # ensure AFTER_APPROVAL
     call("PATCH",f"/v1/appStoreVersions/{vid}",{"data":{"type":"appStoreVersions","id":vid,"attributes":{"releaseType":"AFTER_APPROVAL"}}})
     # age rating: fill every missing attribute (finance rates app: none/false)
-    s,d=call("GET",f"/v1/appStoreVersions/{vid}/ageRatingDeclaration")
+    s,d=call("GET",f"/v1/ageRatingDeclarations/{vid}")
     ard=d.get("data")
     print("AGE_RATING",ard)
     if ard:
@@ -112,7 +112,7 @@ def submit():
         if attrs:
             s,d=call("PATCH",f"/v1/ageRatingDeclarations/{ard['id']}",{"data":{"type":"ageRatingDeclarations","id":ard["id"],"attributes":attrs}})
             print("AGE_RATING_PATCH",s,attrs)
-        s,d=call("GET",f"/v1/appStoreVersions/{vid}/ageRatingDeclaration")
+        s,d=call("GET",f"/v1/ageRatingDeclarations/{vid}")
         print("AGE_RATING_AFTER",d.get("data"))
     # submit via reviewSubmissions
     # reuse an existing READY_FOR_REVIEW submission if present
