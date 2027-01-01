@@ -1,11 +1,9 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter/services.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/ads_service.dart';
 import '../../../../core/config/app_routes.dart';
@@ -34,14 +32,16 @@ class _SplashPageState extends State<SplashPage> {
     final startTime = DateTime.now();
 
     try {
+      if (!mounted) return;
       setState(() {
         _loadProgress = 0.15;
         _statusText = 'Initializing services...';
       });
 
       // Initialize Firebase
-      await Firebase.initializeApp();
+      await Firebase.initializeApp().timeout(const Duration(seconds: 8));
       
+      if (!mounted) return;
       setState(() {
         _loadProgress = 0.50;
         _statusText = 'Setting up background tasks...';
@@ -50,9 +50,10 @@ class _SplashPageState extends State<SplashPage> {
       // Initialize local notification engine (no push server).
       // Plugin + timezone + channel are set up here; actual permission is
       // requested later via a soft-ask once the user reaches the home screen.
-      await NotificationService.instance.init();
+      await NotificationService.instance.init().timeout(const Duration(seconds: 8));
 
       final isAr = mounted && Localizations.localeOf(context).languageCode == 'ar';
+      if (!mounted) return;
       setState(() {
         _loadProgress = 0.75;
         _statusText = isAr ? 'جاري تحديث أسعار العملات...' : 'Updating currency prices...';
@@ -65,21 +66,23 @@ class _SplashPageState extends State<SplashPage> {
 
       // Request UMP consent (GDPR / EEA) BEFORE initializing any ad SDK.
       // No-op on HMS-only devices.
-      await AdsService().requestConsent();
+      await AdsService().requestConsent().timeout(const Duration(seconds: 12), onTimeout: () {});
 
       // Initialize Ads Service after consent is gathered.
       // Await so the SDK is ready and the native-ad pool starts pre-warming
       // BEFORE the home screen mounts its ad widgets. This eliminates the
       // race that caused ads to fail their first load and then sit in a long
       // backoff retry.
-      await AdsService().init();
+      await AdsService().init().timeout(const Duration(seconds: 10), onTimeout: () {});
 
+      if (!mounted) return;
       setState(() {
         _loadProgress = 1.0;
         _statusText = isAr ? 'جاهز' : 'Ready';
       });
     } catch (e) {
       debugPrint('Initialization error: $e');
+      if (!mounted) return;
       setState(() {
         _statusText = 'Starting...';
       });
@@ -173,11 +176,12 @@ class _SplashPageState extends State<SplashPage> {
             actions: [
               TextButton(
                 onPressed: () {
-                  if (Platform.isAndroid) {
-                    SystemNavigator.pop();
-                  } else {
-                    exit(0);
-                  }
+                  // Never exit(0): iOS review reads a process exit after
+                  // launch as a crash. Keep the dialog; user can read the
+                  // policy or accept.
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                    SnackBar(content: Text(l10n.privacyDialogMessage)),
+                  );
                 },
                 child: Text(
                   l10n.privacyDialogDecline,
