@@ -11,11 +11,12 @@ import 'features/home/data/cache_repository.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  // Initialize Hive
-  await Hive.initFlutter();
-
-  // Initialize CacheRepository
-  await CacheRepository().init();
+  // Startup storage must never crash launch (Apple 1.0.1 crash report):
+  // a corrupt/unavailable Hive box degrades to no cache, app still opens.
+  try {
+    await Hive.initFlutter().timeout(const Duration(seconds: 8));
+    await CacheRepository().init().timeout(const Duration(seconds: 8));
+  } catch (_) {}
 
   runApp(
     const ProviderScope(
